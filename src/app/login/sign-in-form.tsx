@@ -1,0 +1,192 @@
+"use client";
+
+import { Loader2, ShieldCheck } from "lucide-react";
+import { useActionState, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
+import {
+  type SignInState,
+  signInWithPassword,
+  verifySecondFactor,
+} from "./actions";
+
+type Props = {
+  authRequestId: string;
+  clientName: string;
+  loginHint?: string;
+  requiresMfa: boolean;
+};
+
+function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
+  const [state, action, pending] = useActionState<SignInState, FormData>(
+    verifySecondFactor,
+    { step: "2fa" },
+  );
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [otp, setOtp] = useState("");
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ShieldCheck className="size-5" aria-hidden />
+          Two-factor check
+        </CardTitle>
+        <CardDescription>
+          {useRecovery
+            ? "Enter one of the recovery codes you saved when you turned on 2FA."
+            : "Enter the 6-digit code from your authenticator app."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={action}>
+          <input type="hidden" name="authRequestId" value={authRequestId} />
+          <FieldGroup>
+            {state.error ? (
+              <Alert variant="destructive">
+                <AlertDescription>{state.error}</AlertDescription>
+              </Alert>
+            ) : null}
+            {useRecovery ? (
+              <Field>
+                <FieldLabel htmlFor="code">Recovery code</FieldLabel>
+                <Input
+                  id="code"
+                  name="code"
+                  autoComplete="off"
+                  autoFocus
+                  required
+                />
+              </Field>
+            ) : (
+              <Field>
+                <FieldLabel htmlFor="code">Authentication code</FieldLabel>
+                <InputOTP
+                  id="code"
+                  name="code"
+                  maxLength={6}
+                  value={otp}
+                  onChange={setOtp}
+                  autoFocus
+                >
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
+              </Field>
+            )}
+            <Button
+              type="submit"
+              disabled={pending || (!useRecovery && otp.length !== 6)}
+            >
+              {pending ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : null}
+              Verify
+            </Button>
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => setUseRecovery((v) => !v)}
+            >
+              {useRecovery
+                ? "Use an authenticator code instead"
+                : "Use a recovery code"}
+            </Button>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function SignInForm({
+  authRequestId,
+  clientName,
+  loginHint,
+  requiresMfa,
+}: Props) {
+  const [state, action, pending] = useActionState<SignInState, FormData>(
+    signInWithPassword,
+    {
+      step: "password",
+    },
+  );
+
+  if (state.step === "2fa")
+    return <SecondFactorForm authRequestId={authRequestId} />;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Sign in</CardTitle>
+        <CardDescription>
+          to continue to{" "}
+          <span className="font-medium text-foreground">{clientName}</span>
+          {requiresMfa
+            ? ". This app requires two-factor authentication."
+            : null}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={action}>
+          <input type="hidden" name="authRequestId" value={authRequestId} />
+          <FieldGroup>
+            {state.error ? (
+              <Alert variant="destructive">
+                <AlertDescription>{state.error}</AlertDescription>
+              </Alert>
+            ) : null}
+            <Field>
+              <FieldLabel htmlFor="identifier">Username or email</FieldLabel>
+              <Input
+                id="identifier"
+                name="identifier"
+                autoComplete="username"
+                defaultValue={state.identifier ?? loginHint}
+                autoFocus={!loginHint}
+                required
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                autoFocus={Boolean(loginHint)}
+                required
+              />
+            </Field>
+            <Button type="submit" disabled={pending}>
+              {pending ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : null}
+              Continue
+            </Button>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
