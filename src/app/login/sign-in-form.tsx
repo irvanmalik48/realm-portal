@@ -116,11 +116,14 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
               </Field>
             ) : (
               <Field>
-                <FieldLabel htmlFor="code">Authentication code</FieldLabel>
+                <FieldLabel htmlFor="code" className="justify-center">
+                  Authentication code
+                </FieldLabel>
                 <InputOTP
                   id="code"
                   name="code"
                   maxLength={6}
+                  containerClassName="justify-center"
                   value={otp}
                   onChange={setOtp}
                   autoFocus
