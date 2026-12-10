@@ -1,7 +1,18 @@
 "use client";
 
-import { Loader2, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  KeyRound,
+  Loader2,
+  LockKeyhole,
+  LogIn,
+  RotateCcw,
+  ShieldCheck,
+  Smartphone,
+  UserRound,
+} from "lucide-react";
 import { useActionState, useState } from "react";
+import { GitHubLogo, GoogleLogo } from "@/components/logos/providers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -23,6 +34,29 @@ import {
   signInWithPassword,
   verifySecondFactor,
 } from "./actions";
+
+/** An input with an icon inside its leading edge. */
+function IconInput({
+  icon: Icon,
+  ...props
+}: React.ComponentProps<typeof Input> & {
+  icon: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <div className="relative">
+      <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input className="pl-9" {...props} />
+    </div>
+  );
+}
+
+const providerIcons: Record<
+  string,
+  React.ComponentType<{ className?: string }>
+> = {
+  google: GoogleLogo,
+  github: GitHubLogo,
+};
 
 type Props = {
   authRequestId: string;
@@ -70,7 +104,8 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
             {useRecovery ? (
               <Field>
                 <FieldLabel htmlFor="code">Recovery code</FieldLabel>
-                <Input
+                <IconInput
+                  icon={KeyRound}
                   id="code"
                   name="code"
                   autoComplete="off"
@@ -106,7 +141,9 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
             >
               {pending ? (
                 <Loader2 className="animate-spin" aria-hidden />
-              ) : null}
+              ) : (
+                <ShieldCheck aria-hidden />
+              )}
               Verify
             </Button>
             <Button
@@ -114,6 +151,11 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
               variant="link"
               onClick={() => setUseRecovery((v) => !v)}
             >
+              {useRecovery ? (
+                <Smartphone aria-hidden />
+              ) : (
+                <RotateCcw aria-hidden />
+              )}
               {useRecovery
                 ? "Use an authenticator code instead"
                 : "Use a recovery code"}
@@ -148,7 +190,10 @@ export function SignInForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sign in</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <LogIn className="size-5" aria-hidden />
+          Sign in
+        </CardTitle>
         <CardDescription>
           to continue to{" "}
           <span className="font-medium text-foreground">{clientName}</span>
@@ -168,7 +213,8 @@ export function SignInForm({
             ) : null}
             <Field>
               <FieldLabel htmlFor="identifier">Username or email</FieldLabel>
-              <Input
+              <IconInput
+                icon={UserRound}
                 id="identifier"
                 name="identifier"
                 autoComplete="username"
@@ -179,7 +225,8 @@ export function SignInForm({
             </Field>
             <Field>
               <FieldLabel htmlFor="password">Password</FieldLabel>
-              <Input
+              <IconInput
+                icon={LockKeyhole}
                 id="password"
                 name="password"
                 type="password"
@@ -189,30 +236,38 @@ export function SignInForm({
               />
             </Field>
             <Button type="submit" disabled={pending}>
+              Continue
               {pending ? (
                 <Loader2 className="animate-spin" aria-hidden />
-              ) : null}
-              Continue
+              ) : (
+                <ArrowRight aria-hidden />
+              )}
             </Button>
           </FieldGroup>
         </form>
         {providers.length > 0 ? (
           <div className="mt-6 flex flex-col gap-3">
-            <p className="text-center text-xs text-muted-foreground">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
               or continue with
-            </p>
-            {providers.map((p) => (
-              <a
-                key={p.id}
-                href={p.href}
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "w-full",
-                })}
-              >
-                {p.label}
-              </a>
-            ))}
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            {providers.map((p) => {
+              const Icon = providerIcons[p.id];
+              return (
+                <a
+                  key={p.id}
+                  href={p.href}
+                  className={buttonVariants({
+                    variant: "outline",
+                    className: "w-full",
+                  })}
+                >
+                  {Icon ? <Icon className="size-4" /> : null}
+                  {p.label}
+                </a>
+              );
+            })}
           </div>
         ) : null}
       </CardContent>
