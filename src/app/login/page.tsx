@@ -6,7 +6,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getLoginRequest } from "@/lib/realm-api";
+import {
+  getLoginRequest,
+  loginErrorMessage,
+  providerLinks,
+} from "@/lib/realm-api";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -16,9 +20,9 @@ export const metadata: Metadata = { title: "Sign in" };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ authRequestID?: string }>;
+  searchParams: Promise<{ authRequestID?: string; error?: string }>;
 }) {
-  const { authRequestID } = await searchParams;
+  const { authRequestID, error } = await searchParams;
   const request = authRequestID ? await getLoginRequest(authRequestID) : null;
 
   if (!authRequestID || !request) {
@@ -43,6 +47,9 @@ export default async function LoginPage({
         clientName={request.client_name}
         loginHint={request.login_hint}
         requiresMfa={request.requires_mfa}
+        providers={providerLinks(authRequestID, request.providers)}
+        secondFactorPending={Boolean(request.second_factor_pending)}
+        notice={loginErrorMessage(error)}
       />
     </AuthShell>
   );
