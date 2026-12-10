@@ -108,6 +108,7 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
                   icon={KeyRound}
                   id="code"
                   name="code"
+                  placeholder="XXXX-XXXX"
                   autoComplete="off"
                   autoFocus
                   required
@@ -217,6 +218,7 @@ export function SignInForm({
                 icon={UserRound}
                 id="identifier"
                 name="identifier"
+                placeholder="Email or username"
                 autoComplete="username"
                 defaultValue={state.identifier ?? loginHint}
                 autoFocus={!loginHint}
@@ -229,6 +231,7 @@ export function SignInForm({
                 icon={LockKeyhole}
                 id="password"
                 name="password"
+                placeholder="Enter your password"
                 type="password"
                 autoComplete="current-password"
                 autoFocus={Boolean(loginHint)}
