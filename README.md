@@ -1,20 +1,43 @@
 # Realm Accounts (realm-portal)
 
-The sign-in site for every Realm app. realm-api is the OpenID Connect provider; this
-portal renders its sign-in screens and is itself an OIDC client for the account pages.
+The sign-in site for every Realm app, and the console for who can do what. realm-api is
+the OpenID Connect provider; this portal renders its sign-in screens, lets people see
+their account, and lets administrators manage CASL roles and permissions.
 
 ## How sign-in works
 
-1. An app sends the browser to realm-api's `/oauth2/authorize`.
+1. An app (HQ, the blog, ...) sends the browser to realm-api's `/oauth2/authorize`.
 2. Without a usable SSO session, realm-api redirects to `/login?authRequestID=...` here.
-3. The sign-in form posts to server actions, which call realm-api's login API with this
-   portal's client credentials (password, then the 2FA code when the account has one).
-4. realm-api returns a one-time completion URL; the browser follows it, realm-api opens the
-   SSO session and returns an authorization code to the app.
+3. The visitor signs in with a password, or with Google or GitHub when realm-api has
+   their credentials configured:
+   - Password: the form posts to server actions, which call realm-api's login API with
+     this portal's client credentials.
+   - Google/GitHub: the button goes to realm-api's existing OAuth start
+     (`/v1/auth/{google,github}?oidc=...`), whose callback finishes the same request.
+4. Accounts with 2FA are asked for their code (or a recovery code) next, whichever first
+   factor they used.
+5. realm-api returns a one-time completion URL; the browser follows it, realm-api opens
+   the SSO session and returns an authorization code to the app.
 
-The portal's own pages (`/account`) use the same flow through `/auth/sign-in` and
-`/auth/callback`: authorization code with PKCE, tokens kept in an encrypted HttpOnly
-cookie, refreshed by `src/proxy.ts`, and ended with `/auth/sign-out`.
+The portal's own pages (`/account`, `/admin`) use the same flow through `/auth/sign-in`
+and `/auth/callback`: authorization code with PKCE, tokens kept in an encrypted HttpOnly
+cookie, refreshed by `src/proxy.ts`, and ended with `/auth/sign-out`, which signs the
+browser out of every Realm app.
+
+## Access control (`/admin`)
+
+Visible to anyone whose rules grant something on `portal:Role`, `portal:User` or
+`portal:AuditLog`; superadmins see everything.
+
+- **Roles**: CASL rule sets, realm-wide or for one app, with a JSON rule editor.
+- **Users**: each user's roles (optionally scoped and expiring), per-user allow/deny
+  overrides, and a "can this user do it?" checker that shows the deciding rule.
+- **Audit log**: every change, newest first.
+
+Every action calls realm-api's `/v1/authz` API with the signed-in user's access token,
+and realm-api checks it against that user's own rules, so admin rights can be delegated
+narrowly. Guardrails always apply: nobody can change their own access, and only
+superadmins grant superadmin.
 
 ## Permissions (CASL)
 
@@ -43,6 +66,23 @@ go run ./cmd/token oidc-client-create -id realm-portal -name "Realm Accounts" \
 ```
 
 realm-api must run with `OIDC_ISSUER`, `OIDC_SECRET` and `PORTAL_URL` set.
+
+## Environment variables
+
+| Variable | Description |
+|---|---|
+| `OIDC_ISSUER` | realm-api base URL, which is also the OIDC issuer (for example `https://api.irvanma.eu.org`) |
+| `PORTAL_CLIENT_ID` | This portal's OIDC client id (default `realm-portal`) |
+| `PORTAL_CLIENT_SECRET` | Secret printed by `oidc-client-create` for that client |
+| `SESSION_SECRET` | 64 hex characters (`openssl rand -hex 32`) that encrypt the session cookie |
+| `NEXT_PUBLIC_APP_URL` | Public URL of the portal (for example `https://accounts.irvanma.eu.org`) |
+
+## Deploying to Vercel
+
+Import the repository with the Next.js preset (pnpm and the `sin1` region come from the
+repository), set the variables above for Production, and add the domain
+`accounts.irvanma.eu.org`. In production, register the client from the API server with
+`docker compose exec api /app/token oidc-client-create ...` and the `https://` URLs.
 
 ## Checks
 
