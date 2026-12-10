@@ -12,7 +12,45 @@ export type LoginRequestInfo = {
   scopes: string[];
   requires_mfa: boolean;
   first_party: boolean;
+  providers?: string[];
+  second_factor_pending?: boolean;
 };
+
+const providerLabels: Record<string, string> = {
+  google: "Google",
+  github: "GitHub",
+};
+
+/**
+ * Links that start a Google or GitHub login at realm-api for this sign-in request. The
+ * browser goes there directly, so the provider's callback lands back on realm-api, which
+ * finishes the same request (and still asks for a 2FA code when the account has one).
+ */
+export function providerLinks(authRequestId: string, providers: string[] = []) {
+  return providers
+    .filter((id) => id in providerLabels)
+    .map((id) => ({
+      id,
+      label: providerLabels[id],
+      href: `${env.OIDC_ISSUER}/v1/auth/${id}?oidc=${encodeURIComponent(authRequestId)}`,
+    }));
+}
+
+const loginErrors: Record<string, string> = {
+  oauth_state:
+    "That sign-in took too long or was opened in another tab. Try again.",
+  oauth_failed: "The provider did not complete the sign-in. Try again.",
+  email_conflict:
+    "An account with this email already exists. Sign in with your password, then link the provider from your account.",
+  email_unverified: "The provider has not verified your email address.",
+  account_deactivated: "This account has been deactivated.",
+  mfa_required:
+    "This app requires two-factor authentication. Turn it on in your account first.",
+  request_expired: "This sign-in expired. Go back to the app and try again.",
+};
+
+export const loginErrorMessage = (code?: string) =>
+  code ? (loginErrors[code] ?? "Sign-in failed. Try again.") : undefined;
 
 export type LoginResult =
   | { status: "complete"; redirect_url: string }
