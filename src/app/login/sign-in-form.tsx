@@ -3,7 +3,7 @@
 import { Loader2, ShieldCheck } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -29,6 +29,12 @@ type Props = {
   clientName: string;
   loginHint?: string;
   requiresMfa: boolean;
+  /** Sign-in links for the identity providers realm-api offers. */
+  providers: { id: string; label: string; href: string }[];
+  /** A provider login already succeeded and the account owes its 2FA code. */
+  secondFactorPending: boolean;
+  /** Shown above the form, e.g. after a provider login failed. */
+  notice?: string;
 };
 
 function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
@@ -124,11 +130,15 @@ export function SignInForm({
   clientName,
   loginHint,
   requiresMfa,
+  providers,
+  secondFactorPending,
+  notice,
 }: Props) {
   const [state, action, pending] = useActionState<SignInState, FormData>(
     signInWithPassword,
     {
-      step: "password",
+      step: secondFactorPending ? "2fa" : "password",
+      error: notice,
     },
   );
 
@@ -186,6 +196,25 @@ export function SignInForm({
             </Button>
           </FieldGroup>
         </form>
+        {providers.length > 0 ? (
+          <div className="mt-6 flex flex-col gap-3">
+            <p className="text-center text-xs text-muted-foreground">
+              or continue with
+            </p>
+            {providers.map((p) => (
+              <a
+                key={p.id}
+                href={p.href}
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "w-full",
+                })}
+              >
+                {p.label}
+              </a>
+            ))}
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
