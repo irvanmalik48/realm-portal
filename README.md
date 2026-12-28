@@ -69,13 +69,13 @@ realm-api must run with `OIDC_ISSUER`, `OIDC_SECRET` and `PORTAL_URL` set.
 
 ## Environment variables
 
-| Variable | Description |
-|---|---|
-| `OIDC_ISSUER` | realm-api base URL, which is also the OIDC issuer (for example `https://api.irvanma.eu.org`) |
-| `PORTAL_CLIENT_ID` | This portal's OIDC client id (default `realm-portal`) |
-| `PORTAL_CLIENT_SECRET` | Secret printed by `oidc-client-create` for that client |
-| `SESSION_SECRET` | 64 hex characters (`openssl rand -hex 32`) that encrypt the session cookie |
-| `NEXT_PUBLIC_APP_URL` | Public URL of the portal (for example `https://accounts.irvanma.eu.org`) |
+| Variable               | Description                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `OIDC_ISSUER`          | realm-api base URL, which is also the OIDC issuer (for example `https://api.irvanma.eu.org`) |
+| `PORTAL_CLIENT_ID`     | This portal's OIDC client id (default `realm-portal`)                                        |
+| `PORTAL_CLIENT_SECRET` | Secret printed by `oidc-client-create` for that client                                       |
+| `SESSION_SECRET`       | 64 hex characters (`openssl rand -hex 32`) that encrypt the session cookie                   |
+| `NEXT_PUBLIC_APP_URL`  | Public URL of the portal (for example `https://accounts.irvanma.eu.org`)                     |
 
 ## Deploying to Vercel
 
