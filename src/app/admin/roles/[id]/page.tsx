@@ -23,8 +23,8 @@ export default async function RolePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const [ability, result] = await Promise.all([
+  const [{ id }, ability, result] = await Promise.all([
+    params,
     portalAbility(),
     adminApi<{ roles: Role[] }>("/roles"),
   ]);
