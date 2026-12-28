@@ -65,6 +65,13 @@ export default async function UsersPage({
               </TableRow>
             </TableHeader>
             <TableBody>
+              {result.data.users.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-muted-foreground">
+                    {q ? "No users match this search." : "No users."}
+                  </TableCell>
+                </TableRow>
+              ) : null}
               {result.data.users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
@@ -94,6 +101,12 @@ export default async function UsersPage({
             </TableBody>
           </Table>
         )}
+        {result.ok && result.data.total > result.data.users.length ? (
+          <p className="text-sm text-muted-foreground">
+            Showing {result.data.users.length} of {result.data.total} users.
+            Search to narrow the list.
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );
