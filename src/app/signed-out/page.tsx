@@ -19,17 +19,22 @@ export default async function SignedOutPage({
 }) {
   const { error } = await searchParams;
   const failed = error === "sign-in-failed";
+  const unavailable = error === "unavailable";
   return (
     <AuthShell>
       <Card>
         <CardHeader>
           <CardTitle>
-            {failed ? "Sign-in did not finish" : "You're signed out"}
+            {failed || unavailable
+              ? "Sign-in did not finish"
+              : "You're signed out"}
           </CardTitle>
           <CardDescription>
-            {failed
-              ? "The sign-in expired or was started in another tab. Try again."
-              : "Your session has ended in every Realm app that used it."}
+            {unavailable
+              ? "Realm sign-in cannot be reached right now. Try again in a moment."
+              : failed
+                ? "The sign-in expired or was started in another tab. Try again."
+                : "Your session has ended in every Realm app that used it."}
           </CardDescription>
         </CardHeader>
         <CardFooter>
