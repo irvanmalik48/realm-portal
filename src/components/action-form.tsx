@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheck, Loader2, ShieldCheck, ShieldX } from "lucide-react";
-import { useActionState } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { ActionState } from "@/app/admin/actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ type Props = {
   submitLabel: string;
   variant?: "default" | "outline" | "destructive";
   inline?: boolean;
+  /** Asked before submitting, for actions that cannot be undone. */
+  confirmation?: string;
   className?: string;
   children?: React.ReactNode;
 };
@@ -24,15 +26,32 @@ export function ActionForm({
   submitLabel,
   variant = "default",
   inline,
+  confirmation,
   className,
   children,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const sim = state.simulation;
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // React clears a form after its action runs, even when the action reports an error.
+  // Submitting by hand keeps what was typed until the action succeeds.
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (confirmation && !window.confirm(confirmation)) return;
+    const data = new FormData(event.currentTarget);
+    startTransition(() => formAction(data));
+  };
+
+  useEffect(() => {
+    if (state.message) formRef.current?.reset();
+  }, [state]);
 
   return (
     <form
+      ref={formRef}
       action={formAction}
+      onSubmit={handleSubmit}
       className={cn(
         inline ? "inline-flex items-center gap-2" : "flex flex-col gap-4",
         className,
