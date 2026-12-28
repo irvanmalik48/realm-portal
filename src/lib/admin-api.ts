@@ -68,8 +68,7 @@ export type AuditEntry = {
 };
 
 export type ApiResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number; error: string };
+  { ok: true; data: T } | { ok: false; status: number; error: string };
 
 export async function adminApi<T>(
   path: string,
