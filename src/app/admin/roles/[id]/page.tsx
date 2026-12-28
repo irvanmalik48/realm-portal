@@ -134,6 +134,7 @@ export default async function RolePage({
               action={deleteRole}
               hidden={{ id: role.id }}
               submitLabel="Delete role"
+              confirmation={`Delete the role ${role.key}? This cannot be undone.`}
               variant="destructive"
             />
           </CardContent>
