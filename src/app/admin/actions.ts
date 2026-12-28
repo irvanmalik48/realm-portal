@@ -40,7 +40,10 @@ function dateOrNull(value: string): string | null {
   const date = new Date(
     /T\d{2}:\d{2}(?::\d{2})?$/.test(value) ? `${value}Z` : value,
   );
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  // Falling back to "never expires" would grant more than was asked for
+  if (Number.isNaN(date.getTime()))
+    throw new InvalidRuleError("Expiry is not a valid date");
+  return date.toISOString();
 }
 
 async function guard(fn: () => Promise<ActionState>): Promise<ActionState> {
