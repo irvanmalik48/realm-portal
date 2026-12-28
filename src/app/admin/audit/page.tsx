@@ -44,6 +44,13 @@ export default async function AuditPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {result.data.entries.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-muted-foreground">
+                    No changes yet.
+                  </TableCell>
+                </TableRow>
+              ) : null}
               {result.data.entries.map((entry) => (
                 <TableRow key={entry.id}>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -66,7 +73,10 @@ export default async function AuditPage() {
                       </Link>
                     ) : null}
                   </TableCell>
-                  <TableCell className="max-w-md truncate font-mono text-xs text-muted-foreground">
+                  <TableCell
+                    className="max-w-md truncate font-mono text-xs text-muted-foreground"
+                    title={JSON.stringify(entry.details, null, 2)}
+                  >
                     {JSON.stringify(entry.details)}
                   </TableCell>
                 </TableRow>
