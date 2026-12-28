@@ -68,16 +68,3 @@ export async function unseal<T extends Session | LoginFlow>(
     return null;
   }
 }
-
-/** Only same-origin paths may be used as a post-login destination. */
-export function safeReturnTo(value: string | null | undefined): string {
-  if (
-    !value ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value.startsWith("/\\")
-  ) {
-    return "/account";
-  }
-  return value;
-}
