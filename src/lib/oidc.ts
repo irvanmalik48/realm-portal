@@ -4,6 +4,9 @@ import * as client from "openid-client";
 import { env } from "@/env";
 import type { Session } from "@/lib/session";
 
+// How long an expired session survives failed refreshes, e.g. while realm-api restarts
+const OUTAGE_GRACE_MS = 10 * 60_000;
+
 let configPromise: Promise<client.Configuration> | null = null;
 
 /** The portal's own OIDC client configuration, discovered once per server instance. */
@@ -43,12 +46,19 @@ export async function sessionFromTokens(
   const claims = tokens.claims();
   const sub = claims?.sub ?? previous?.sub;
   if (!sub) throw new Error("token response carried no subject");
-  const userinfo = await client.fetchUserInfo(config, tokens.access_token, sub);
+  // The refresh token has already rotated by now, so losing the session over a failed
+  // profile lookup would sign the user out; a refresh keeps the previous profile instead.
+  const userinfo = await client
+    .fetchUserInfo(config, tokens.access_token, sub)
+    .catch((error: unknown) => {
+      if (!previous) throw error;
+      return null;
+    });
   return {
     sub,
-    name: userinfo.name,
-    email: userinfo.email,
-    username: userinfo.preferred_username,
+    name: userinfo ? userinfo.name : previous?.name,
+    email: userinfo ? userinfo.email : previous?.email,
+    username: userinfo ? userinfo.preferred_username : previous?.username,
     accessToken: tokens.access_token,
     accessTokenExpiresAt: Date.now() + (tokens.expiresIn() ?? 300) * 1000,
     refreshToken: tokens.refresh_token ?? previous?.refreshToken,
@@ -56,7 +66,11 @@ export async function sessionFromTokens(
   };
 }
 
-/** Exchanges the refresh token; returns null when the grant is no longer valid. */
+/**
+ * Exchanges the refresh token. Returns null when the grant is no longer valid. When
+ * realm-api cannot be reached, the session comes back unchanged for a while, so that a
+ * brief outage does not sign anyone out.
+ */
 export async function refreshSession(
   session: Session,
 ): Promise<Session | null> {
@@ -67,7 +81,13 @@ export async function refreshSession(
       session.refreshToken,
     );
     return await sessionFromTokens(tokens, session);
-  } catch {
-    return null;
+  } catch (error) {
+    const refused =
+      error instanceof client.ResponseBodyError &&
+      error.status < 500 &&
+      error.status !== 429;
+    const outlived =
+      Date.now() > session.accessTokenExpiresAt + OUTAGE_GRACE_MS;
+    return refused || outlived ? null : session;
   }
 }
