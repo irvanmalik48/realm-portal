@@ -66,15 +66,26 @@ async function call<T>(
   path: string,
   init?: RequestInit,
 ): Promise<{ status: number; body: T }> {
-  const response = await fetch(`${env.OIDC_ISSUER}${path}`, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      Authorization: basicAuth(),
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${env.OIDC_ISSUER}${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: {
+        Authorization: basicAuth(),
+        "Content-Type": "application/json",
+        ...init?.headers,
+      },
+    });
+  } catch {
+    return {
+      status: 503,
+      body: {
+        status: "error",
+        error: "Sign-in is unavailable right now. Try again in a moment.",
+      } as T,
+    };
+  }
   const body = (await response.json().catch(() => ({
     status: "error",
     error: "Sign-in service returned an unexpected response",
@@ -82,12 +93,14 @@ async function call<T>(
   return { status: response.status, body };
 }
 
+/** Looks up a sign-in request; null means it expired, "unavailable" that realm-api is down. */
 export async function getLoginRequest(
   id: string,
-): Promise<LoginRequestInfo | null> {
+): Promise<LoginRequestInfo | "unavailable" | null> {
   const { status, body } = await call<LoginRequestInfo>(
     `/v1/oidc/auth-requests/${encodeURIComponent(id)}`,
   );
+  if (status >= 500) return "unavailable";
   return status === 200 ? body : null;
 }
 
