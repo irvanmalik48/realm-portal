@@ -78,6 +78,8 @@ export async function adminApi<T>(
   const session = await requireSession("/admin");
   let response: Response;
   try {
+    // The status is checked right after the error message is read
+    // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
     response = await fetch(`${env.OIDC_ISSUER}/v1/authz${path}`, {
       ...init,
       cache: "no-store",
