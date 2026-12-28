@@ -68,6 +68,8 @@ async function call<T>(
 ): Promise<{ status: number; body: T }> {
   let response: Response;
   try {
+    // Callers decide by the returned status
+    // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
     response = await fetch(`${env.OIDC_ISSUER}${path}`, {
       ...init,
       cache: "no-store",
