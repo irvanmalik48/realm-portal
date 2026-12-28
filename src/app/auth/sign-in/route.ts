@@ -2,18 +2,15 @@ import { NextResponse } from "next/server";
 import * as client from "openid-client";
 import { env } from "@/env";
 import { oidcConfig, redirectUri } from "@/lib/oidc";
-import {
-  cookieOptions,
-  FLOW_COOKIE,
-  FLOW_MAX_AGE,
-  safeReturnTo,
-  seal,
-} from "@/lib/session";
+import { safeReturnTo } from "@/lib/return-to";
+import { cookieOptions, FLOW_COOKIE, FLOW_MAX_AGE, seal } from "@/lib/session";
 
 // Starts the portal's own sign-in: PKCE, state and nonce are kept in a short-lived
 // encrypted cookie and checked again in /auth/callback.
 export async function GET(request: Request) {
   const returnTo = safeReturnTo(
+    // safeReturnTo only lets same-origin paths through
+    // react-doctor-disable-next-line react-doctor/url-prefilled-privileged-action
     new URL(request.url).searchParams.get("returnTo"),
   );
   const codeVerifier = client.randomPKCECodeVerifier();
