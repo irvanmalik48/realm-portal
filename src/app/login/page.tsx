@@ -25,6 +25,21 @@ export default async function LoginPage({
   const { authRequestID, error } = await searchParams;
   const request = authRequestID ? await getLoginRequest(authRequestID) : null;
 
+  if (request === "unavailable") {
+    return (
+      <AuthShell>
+        <Card>
+          <CardHeader>
+            <CardTitle>Sign-in is unavailable</CardTitle>
+            <CardDescription>
+              Realm cannot be reached right now. Reload this page in a moment.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </AuthShell>
+    );
+  }
+
   if (!authRequestID || !request) {
     return (
       <AuthShell>
