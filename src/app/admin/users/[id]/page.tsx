@@ -252,13 +252,14 @@ export default async function UserAccessPage({
                 <TableHead>App</TableHead>
                 <TableHead>Rule</TableHead>
                 <TableHead>Reason</TableHead>
+                <TableHead>Expires (UTC)</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
               {overrides.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
+                  <TableCell colSpan={6} className="text-muted-foreground">
                     No overrides.
                   </TableCell>
                 </TableRow>
@@ -282,6 +283,9 @@ export default async function UserAccessPage({
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {o.reason}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {formatDate(o.expires_at)}
                   </TableCell>
                   <TableCell className="text-right">
                     {ability.can(
