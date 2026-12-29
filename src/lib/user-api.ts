@@ -1,7 +1,7 @@
 import "server-only";
 
 import { env } from "@/env";
-import { requireSession } from "@/lib/current-session";
+import { requireSession, toSignIn } from "@/lib/current-session";
 
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; status: number; error: string };
@@ -30,6 +30,8 @@ export async function userApi<T>(
   } catch {
     return { ok: false, status: 503, error: "realm-api is unreachable" };
   }
+  // The session was ended elsewhere, such as by a password change on another device
+  if (response.status === 401) toSignIn(returnTo);
   const body = (await response.json().catch(() => ({}))) as T & {
     error?: string;
   };
