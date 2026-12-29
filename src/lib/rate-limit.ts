@@ -41,14 +41,22 @@ export function createLimiter({
   };
 }
 
-/** Phrases a wait, from a limiter or from a Retry-After header, for the person waiting. */
-export function waitMessage(seconds: number): string {
+/**
+ * Phrases a wait, from a limiter or from a Retry-After header, for the person waiting.
+ * `answer` is what realm-api said. Its first part is the reason; the rest only says to try
+ * again later, which the exact time replaces.
+ */
+export function waitMessage(seconds: number, answer?: unknown): string {
+  const said = typeof answer === "string" ? answer.split(/[.;]/)[0].trim() : "";
+  const reason = said
+    ? said.charAt(0).toUpperCase() + said.slice(1)
+    : "Too many attempts";
   if (!Number.isFinite(seconds) || seconds <= 0)
-    return "Too many attempts. Wait a minute and try again.";
+    return `${reason}. Wait a minute and try again.`;
   if (seconds < 60) {
     const whole = Math.ceil(seconds);
-    return `Too many attempts. Try again in ${whole} second${whole === 1 ? "" : "s"}.`;
+    return `${reason}. Try again in ${whole} second${whole === 1 ? "" : "s"}.`;
   }
   const minutes = Math.ceil(seconds / 60);
-  return `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+  return `${reason}. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }
