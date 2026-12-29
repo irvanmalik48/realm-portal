@@ -114,16 +114,13 @@ describe("visitor address", () => {
     ["password", signIn],
     ["second factor", () => submitSecondFactor("r1", "123456")],
     ["sign-in lookup", () => getLoginRequest("r1")],
-  ])(
-    "goes with the %s, which already carries credentials",
-    async (_, request) => {
-      comeFrom("2001:db8:1:2::9");
-      const headers = await sent(request);
-      expect(headers.get("X-Realm-Client-IP")).toBe("2001:db8:1:2::9");
-      expect(headers.get("Authorization")).toBe(basic);
-      expect(headers.has("X-Realm-Client-Auth")).toBe(false);
-    },
-  );
+  ])("goes with the %s, next to the credentials", async (_, request) => {
+    comeFrom("2001:db8:1:2::9");
+    const headers = await sent(request);
+    expect(headers.get("X-Realm-Client-IP")).toBe("2001:db8:1:2::9");
+    expect(headers.get("Authorization")).toBe(basic);
+    expect(headers.get("X-Realm-Client-Auth")).toBe(basic);
+  });
 
   it("goes with the credentials when creating an account", async () => {
     comeFrom("203.0.113.7");
