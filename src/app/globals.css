@@ -270,6 +270,78 @@
   }
 }
 
+/* Signed in: the key glides to the middle while the page around it fades. The next page
+   draws it in the same place, so both must agree on where that is. 100vw rather than a
+   percentage, because only one of the two pages may have a scrollbar. */
+.key-centered {
+  position: fixed;
+  top: 50dvh;
+  left: 50vw;
+  z-index: 200;
+  width: min(72vw, 28rem);
+  max-width: none;
+  translate: -50% -50%;
+}
+
+[data-leaving] body > * {
+  visibility: hidden;
+}
+
+[data-leaving] .key-centered {
+  visibility: visible;
+}
+
+[data-leaving]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: 0.45s ease-out both fade;
+}
+
+::view-transition-group(sign-in-key) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+}
+
+::view-transition-image-pair(sign-in-key) {
+  animation: key-uncover 0.45s ease-out both;
+}
+
+@keyframes key-uncover {
+  from {
+    clip-path: inset(0 var(--key-hidden, 0%) 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.key-arrival {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  background: var(--background);
+  animation: key-cover 0.9s ease-in-out both;
+}
+
+/* Undrawn over the page as it comes into view */
+.key-arrival :is(.key-trace, .key-groove) {
+  animation-duration: 0.8s;
+  animation-direction: reverse;
+}
+
+@keyframes key-cover {
+  60%,
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key-arrival {
+    display: none;
+  }
+}
+
 @keyframes key-groove {
   from,
   70% {
