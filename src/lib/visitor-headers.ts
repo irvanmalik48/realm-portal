@@ -12,16 +12,11 @@ export const basicAuth = () =>
 
 /**
  * Tells realm-api whose request this is, so that its limits count visitors rather than this
- * server. It believes the address only from a caller it knows: the login API is always
- * called with this portal's credentials, and other endpoints get them next to the address.
+ * server. It believes the address only next to the credentials of an app it knows.
  * Only for requests to realm-api itself, and never for an answer that visitors share.
  */
-export async function visitorHeaders(
-  path: string,
-): Promise<Record<string, string>> {
+export async function visitorHeaders(): Promise<Record<string, string>> {
   const address = clientAddress(await headers());
   if (!address) return {};
-  return path.startsWith("/v1/oidc/")
-    ? { "X-Realm-Client-IP": address }
-    : { "X-Realm-Client-IP": address, "X-Realm-Client-Auth": basicAuth() };
+  return { "X-Realm-Client-IP": address, "X-Realm-Client-Auth": basicAuth() };
 }
