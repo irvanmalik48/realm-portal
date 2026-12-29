@@ -116,6 +116,7 @@ const invalid: Record<string, unknown> = {
     subject: "a",
     conditions: { x: { $elemMatch: { $regex: "a" } } },
   },
+  "a missing rule": null,
 };
 
 describe("validation matches realm-api", () => {
