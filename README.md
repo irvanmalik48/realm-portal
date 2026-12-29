@@ -30,7 +30,7 @@ continue to the app they came from.
 ## Your account (`/account`)
 
 The only place where people change their name, username, picture, password, two-factor
-authentication and connected Google or GitHub accounts. Other apps link here. Server
+authentication and connected Google or GitHub accounts, or delete their account. Other apps link here. Server
 actions call realm-api's `/v1/auth` API with the signed-in user's access token. Connecting
 a provider uses a short-lived ticket, and realm-api returns the browser here afterwards.
 
