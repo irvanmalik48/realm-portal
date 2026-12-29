@@ -6,7 +6,14 @@ import { userLimiter } from "@/lib/limits";
 import { waitMessage } from "@/lib/rate-limit";
 
 export type ApiResult<T> =
-  { ok: true; data: T } | { ok: false; status: number; error: string };
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      /** Names the reason, for the few errors that need more than showing a message. */
+      code?: string;
+    };
 
 /** Calls realm-api as the signed-in user. `returnTo` is used when they have to sign in again. */
 export async function userApi<T>(
@@ -32,20 +39,25 @@ export async function userApi<T>(
   }
   // The session was ended elsewhere, such as by a password change on another device
   if (response.status === 401) toSignIn(returnTo);
+  const body = (await response.json().catch(() => ({}))) as T & {
+    error?: string;
+    code?: string;
+  };
   if (response.status === 429)
     return {
       ok: false,
       status: 429,
-      error: waitMessage(Number(response.headers.get("retry-after"))),
+      error: waitMessage(
+        Number(response.headers.get("retry-after")),
+        body.error,
+      ),
     };
-  const body = (await response.json().catch(() => ({}))) as T & {
-    error?: string;
-  };
   if (!response.ok) {
     return {
       ok: false,
       status: response.status,
       error: body.error ?? `Request failed (${response.status})`,
+      code: body.code,
     };
   }
   return { ok: true, data: body };
