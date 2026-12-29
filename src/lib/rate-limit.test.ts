@@ -37,4 +37,20 @@ describe("waitMessage", () => {
   ])("phrases %j", (seconds, message) => {
     expect(waitMessage(seconds)).toBe(message);
   });
+
+  it.each([
+    [
+      "Too many account changes. Please try again later.",
+      "Too many account changes. Try again in 42 seconds.",
+    ],
+    [
+      "too many attempts; wait a minute and try again",
+      "Too many attempts. Try again in 42 seconds.",
+    ],
+    ["", "Too many attempts. Try again in 42 seconds."],
+    [undefined, "Too many attempts. Try again in 42 seconds."],
+    [{}, "Too many attempts. Try again in 42 seconds."],
+  ])("gives the reason from %j", (answer, message) => {
+    expect(waitMessage(42, answer)).toBe(message);
+  });
 });
