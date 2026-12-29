@@ -126,6 +126,8 @@ const asList = (v: unknown) =>
 
 /** Throws InvalidRuleError when realm-api would refuse the rule. */
 function validateRule(rule: Rule): void {
+  if (!isPlainObject(rule))
+    throw new InvalidRuleError("rule must be an object");
   const actions = asList(rule.action);
   if (!actions || actions.length === 0)
     throw new InvalidRuleError("action is required");
