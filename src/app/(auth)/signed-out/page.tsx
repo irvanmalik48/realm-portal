@@ -8,9 +8,15 @@ export const metadata: Metadata = { title: "Signed out" };
 export default async function SignedOutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, deleted } = await searchParams;
+  if (deleted)
+    return (
+      <AuthHeading title="Your account is deleted">
+        You are signed out of every Realm app.
+      </AuthHeading>
+    );
   const failed = error === "sign-in-failed";
   const unavailable = error === "unavailable";
   return (
