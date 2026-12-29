@@ -32,27 +32,6 @@ function teeth(
 
 const line = (points: Point[]) => points.map(([x, y]) => `L${x} ${y}`).join("");
 
-/** A square crop of the key that belongs to an account, used as its avatar. */
-export function KeyTile({
-  seed,
-  className,
-}: {
-  seed: string;
-  className?: string;
-}) {
-  const edge = teeth(seed, 4, { x: 0, y: 34, width: 10, step: 3.5 });
-  return (
-    <svg
-      viewBox="0 0 40 40"
-      aria-hidden="true"
-      className={cn("size-9 shrink-0 rounded-md bg-muted", className)}
-    >
-      <path d={`M0 8V34${line(edge)}L40 34V8Z`} className="fill-primary" />
-      <path d="M0 13H40" className="stroke-muted" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 /** The whole key, cut for one account. */
 export function Key({
   seed,
