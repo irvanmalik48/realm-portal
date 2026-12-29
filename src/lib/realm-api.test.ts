@@ -46,6 +46,24 @@ describe("sign-in answers", () => {
     expect(await getLoginRequest("r1")).toBe("unavailable");
   });
 
+  it("gives the reason and the wait when sign-up is limited", async () => {
+    answer(
+      429,
+      { error: "Too many authentication attempts. Please try again later." },
+      { "Retry-After": "120" },
+    );
+    expect(
+      await registerAccount({
+        full_name: "A",
+        username: "a",
+        email: "a",
+        password: "p",
+      }),
+    ).toEqual({
+      error: "Too many authentication attempts. Try again in 2 minutes.",
+    });
+  });
+
   it("reports an error that carries no status", async () => {
     answer(500, { error: "Something broke" });
     expect(await signIn()).toEqual({
