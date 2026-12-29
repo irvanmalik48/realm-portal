@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthHeading } from "@/components/auth-shell";
+import { env } from "@/env";
 import {
   getLoginRequest,
   loginErrorMessage,
@@ -37,11 +38,14 @@ export default async function LoginPage({
 
   return (
     <SignInForm
+      // A popup sign-in can come back with a code step or an error: start the form over
+      key={`${request.second_factor_pending}-${error}`}
       authRequestId={authRequestID}
       clientName={request.client_name}
       loginHint={request.login_hint}
       requiresMfa={request.requires_mfa}
       providers={providerLinks(authRequestID, request.providers)}
+      completionUrl={`${env.OIDC_ISSUER}/oidc/login/complete`}
       secondFactorPending={Boolean(request.second_factor_pending)}
       notice={loginErrorMessage(error)}
     />
