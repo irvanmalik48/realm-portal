@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import { SmoothScroll } from "@/components/smooth-scroll";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -35,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="scheme-dark dark">
       <body
         className={cn(
           inter.variable,
@@ -43,6 +44,7 @@ export default function RootLayout({
           "min-h-dvh bg-background font-sans text-foreground antialiased",
         )}
       >
+        <SmoothScroll />
         {children}
       </body>
     </html>
