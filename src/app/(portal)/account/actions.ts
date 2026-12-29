@@ -84,7 +84,7 @@ export async function changePassword(
         new_password: password,
       }),
     },
-    "Password saved.",
+    "Password saved. Your other devices are signed out.",
   );
 }
 
