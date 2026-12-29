@@ -112,14 +112,19 @@ async function call<T>(
       } as T,
     };
   }
-  if (response.status === 429)
+  if (response.status === 429) {
+    const refusal = await response.json().catch(() => null);
     return {
       status: 429,
       body: {
         status: "error",
-        error: waitMessage(Number(response.headers.get("retry-after"))),
+        error: waitMessage(
+          Number(response.headers.get("retry-after")),
+          refusal?.error,
+        ),
       } as T,
     };
+  }
   const body = (await response.json().catch(() => ({
     status: "error",
     error: "Sign-in service returned an unexpected response",
