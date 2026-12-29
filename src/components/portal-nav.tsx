@@ -61,7 +61,7 @@ export function PortalNav({ items }: { items: NavItem[] }) {
             <NavLabel>{label}</NavLabel>
             {active ? (
               <ViewTransition name="nav-active" share="nav-bar" default="none">
-                <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brass" />
+                <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" />
               </ViewTransition>
             ) : null}
           </Link>
