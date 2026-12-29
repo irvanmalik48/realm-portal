@@ -29,6 +29,7 @@ const flow = {
   state: "s",
   nonce: "n",
   returnTo: "/account#delete",
+  previousSub: "first",
 };
 
 async function comeBack(withFlow = true) {
@@ -44,13 +45,16 @@ async function comeBack(withFlow = true) {
 describe("sign-in callback", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it.each(["first", "second"])(
+  it.each([
+    ["the same person", "first", "/account#delete"],
+    ["somebody else", "second", "/account?switched=1"],
+  ])(
     "replaces the old session when %s signs in",
-    async (sub) => {
+    async (_, sub, destination) => {
       mocks.session.mockResolvedValue(session(sub));
       const response = await comeBack();
       expect(response.headers.get("location")).toBe(
-        "https://accounts.example/account#delete",
+        `https://accounts.example${destination}`,
       );
       expect(
         await unseal<Session>(response.cookies.get(SESSION_COOKIE)?.value),
