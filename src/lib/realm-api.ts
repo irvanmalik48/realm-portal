@@ -70,7 +70,7 @@ async function call<T>(
   path: string,
   init?: RequestInit,
 ): Promise<{ status: number; body: T }> {
-  const visitor = await visitorHeaders(path);
+  const visitor = await visitorHeaders();
   let response: Response;
   try {
     // Callers decide by the returned status
