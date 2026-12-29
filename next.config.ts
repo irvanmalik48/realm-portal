@@ -12,12 +12,12 @@ const securityHeaders = [
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
   },
-  {
-    // The portal only talks to realm-api from its server, so the browser needs no other origins.
-    key: "Content-Security-Policy",
-    value:
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
-  },
+];
+
+// Keeps other sites' windows apart from this one, while the sign-in page can still open a
+// provider's popup. The page the popup ends on is left out, so that it can close itself.
+const openerPolicy = [
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
 
 const nextConfig: NextConfig = {
@@ -25,7 +25,16 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The Content-Security-Policy differs per request, so src/proxy.ts sets it
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/((?!login/popup).*)", headers: openerPolicy },
+      // These answers carry sign-in cookies and codes
+      {
+        source: "/auth/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+    ];
   },
 };
 
