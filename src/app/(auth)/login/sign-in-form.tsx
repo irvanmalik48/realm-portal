@@ -11,7 +11,14 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState, ViewTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useState,
+  ViewTransition,
+} from "react";
 import { AuthHeading } from "@/components/auth-shell";
 import { IconInput } from "@/components/icon-input";
 import { LeaveWithKey } from "@/components/leave-with-key";
@@ -24,6 +31,12 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import {
+  nextStepUrl,
+  openPopup,
+  POPUP_CHANNEL,
+  type PopupMessage,
+} from "@/lib/popup-sign-in";
 import {
   type SignInState,
   signInWithPassword,
@@ -45,11 +58,44 @@ type Props = {
   requiresMfa: boolean;
   /** Sign-in links for the identity providers realm-api offers. */
   providers: { id: string; label: string; href: string }[];
+  /** Where realm-api redeems the ticket of a finished sign-in. */
+  completionUrl: string;
   /** A provider login already succeeded and the account owes its 2FA code. */
   secondFactorPending: boolean;
   /** Shown above the form, e.g. after a provider login failed. */
   notice?: string;
 };
+
+/** Hears from a provider sign-in that ran in a popup; returns where to go once it succeeded. */
+function usePopupSignIn(authRequestId: string, completionUrl: string) {
+  const router = useRouter();
+  const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const channel = new BroadcastChannel(POPUP_CHANNEL);
+    channel.onmessage = ({ data }: MessageEvent<PopupMessage>) => {
+      if (data.type !== "result" || data.authRequestId !== authRequestId)
+        return;
+      channel.postMessage({
+        type: "received",
+        authRequestId,
+      } satisfies PopupMessage);
+      const url = nextStepUrl(data, completionUrl);
+      if (data.ticket) setRedirectUrl(url);
+      else
+        startTransition(() => {
+          router.replace(url);
+          router.refresh();
+        });
+    };
+    return () => channel.close();
+  }, [authRequestId, completionUrl, router]);
+
+  return redirectUrl;
+}
+
+/** Phones show popups as tabs, so the sign-in stays in the same window there. */
+const prefersPopup = () => window.matchMedia("(pointer: fine)").matches;
 
 function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(
@@ -152,6 +198,7 @@ export function SignInForm({
   loginHint,
   requiresMfa,
   providers,
+  completionUrl,
   secondFactorPending,
   notice,
 }: Props) {
@@ -163,7 +210,9 @@ export function SignInForm({
     },
   );
 
-  const busy = pending || Boolean(state.redirectUrl);
+  const popupRedirectUrl = usePopupSignIn(authRequestId, completionUrl);
+  const redirectUrl = state.redirectUrl ?? popupRedirectUrl;
+  const busy = pending || Boolean(redirectUrl);
 
   // Separate keys, so moving on to the code slides one step out and the next one in
   if (state.step === "2fa")
@@ -232,7 +281,7 @@ export function SignInForm({
             </Button>
           </FieldGroup>
         </form>
-        {state.redirectUrl ? <LeaveWithKey href={state.redirectUrl} /> : null}
+        {redirectUrl ? <LeaveWithKey href={redirectUrl} /> : null}
         {providers.length > 0 ? (
           <div className="mt-6 flex flex-col gap-3">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -246,6 +295,20 @@ export function SignInForm({
                 <a
                   key={p.id}
                   href={p.href}
+                  onClick={(event) => {
+                    const plain = !(
+                      event.ctrlKey ||
+                      event.metaKey ||
+                      event.shiftKey
+                    );
+                    // A blocked popup leaves the link to open in this window
+                    if (
+                      plain &&
+                      prefersPopup() &&
+                      openPopup(`${p.href}&display=popup`)
+                    )
+                      event.preventDefault();
+                  }}
                   className={buttonVariants({
                     variant: "outline",
                     className: "w-full",
