@@ -3,6 +3,7 @@ import "server-only";
 import * as client from "openid-client";
 import { env } from "@/env";
 import type { Session } from "@/lib/session";
+import { visitorHeaders } from "@/lib/visitor-headers";
 
 // Requests to realm-api hold up the page being opened, so they give up sooner than the
 // library's 30 seconds
@@ -10,6 +11,23 @@ const TIMEOUT_SECONDS = 10;
 
 // How long an expired session survives failed refreshes, e.g. while realm-api restarts
 const OUTAGE_GRACE_MS = 10 * 60_000;
+
+/** Names the visitor to realm-api, and to no other host the configuration may point at. */
+const visitorFetch: client.CustomFetch = async (url, options) => {
+  const { origin, pathname } = new URL(url);
+  const visitor =
+    origin === new URL(env.OIDC_ISSUER).origin
+      ? await visitorHeaders(pathname)
+      : {};
+  // The library checks the status
+  // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
+  return fetch(url, {
+    ...options,
+    headers: { ...options.headers, ...visitor },
+    cache: "no-store",
+    redirect: "manual",
+  } as RequestInit);
+};
 
 let configPromise: Promise<client.Configuration> | null = null;
 
@@ -29,6 +47,11 @@ export function oidcConfig(): Promise<client.Configuration> {
             issuer.protocol === "http:" ? [client.allowInsecureRequests] : [],
         },
       )
+      .then((config) => {
+        // Set only now, because every visitor shares the discovery above
+        config[client.customFetch] = visitorFetch;
+        return config;
+      })
       .catch((error: unknown) => {
         configPromise = null;
         throw error;
