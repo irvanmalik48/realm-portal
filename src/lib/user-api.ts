@@ -4,6 +4,7 @@ import { requireSession, toSignIn } from "@/lib/current-session";
 import { fetchApi } from "@/lib/fetch-api";
 import { userLimiter } from "@/lib/limits";
 import { waitMessage } from "@/lib/rate-limit";
+import { visitorHeaders } from "@/lib/visitor-headers";
 
 export type ApiResult<T> =
   | { ok: true; data: T }
@@ -26,6 +27,8 @@ export async function userApi<T>(
   if (wait) return { ok: false, status: 429, error: waitMessage(wait) };
   const headers = new Headers(init?.headers);
   headers.set("Authorization", `Bearer ${session.accessToken}`);
+  for (const [name, value] of Object.entries(await visitorHeaders(path)))
+    headers.set(name, value);
   // A form sets its own content type, which carries the boundary
   if (!(init?.body instanceof FormData))
     headers.set("Content-Type", "application/json");
