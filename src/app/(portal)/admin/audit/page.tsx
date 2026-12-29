@@ -56,7 +56,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
             <Link
               href={`/admin/users/${entry.target_id}`}
               transitionTypes={["nav-back"]}
-              className="text-sm underline underline-offset-4 hover:text-brass"
+              className="text-sm underline underline-offset-4 hover:text-muted-foreground"
             >
               Open this user
             </Link>
