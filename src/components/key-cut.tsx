@@ -65,7 +65,9 @@ export function Key({
         d="M104 39H304"
         strokeWidth="2"
         className={
-          outline ? "stroke-primary/30" : "stroke-primary-foreground/35"
+          outline
+            ? "key-groove stroke-primary/30"
+            : "stroke-primary-foreground/35"
         }
       />
     </svg>
