@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { KeyTile } from "@/components/key-cut";
+import { Avatar } from "@/components/avatar";
+import { Key } from "@/components/key-cut";
 import { LoadError, Page } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { pictureUrl } from "@/lib/account";
 import { adminApi, type UserSummary } from "@/lib/admin-api";
 
 export const metadata: Metadata = { title: "Users" };
@@ -66,14 +68,17 @@ export default async function UsersPage({
                     <Link
                       href={`/admin/users/${user.id}`}
                       transitionTypes={["nav-forward"]}
-                      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 rounded-md py-3 text-sm outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-3 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_9rem]"
+                      className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 rounded-md py-3 text-sm outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-3 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_9rem] lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_7.5rem_9rem]"
                     >
                       <ViewTransition
                         name={`user-${user.id}`}
                         share="morph"
                         default="none"
                       >
-                        <KeyTile seed={user.id} />
+                        <Avatar
+                          name={user.full_name || user.username}
+                          url={pictureUrl(user.avatar_url)}
+                        />
                       </ViewTransition>
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
@@ -86,6 +91,10 @@ export default async function UsersPage({
                       <span className="hidden truncate text-muted-foreground md:block">
                         {user.email}
                       </span>
+                      <Key
+                        seed={user.id}
+                        className="hidden translate-x-3 opacity-0 transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:translate-x-0 lg:block"
+                      />
                       <span className="flex justify-end gap-1">
                         {user.is_active ? null : (
                           <Badge variant="destructive">Deactivated</Badge>
