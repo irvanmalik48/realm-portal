@@ -27,7 +27,7 @@ export async function userApi<T>(
   if (wait) return { ok: false, status: 429, error: waitMessage(wait) };
   const headers = new Headers(init?.headers);
   headers.set("Authorization", `Bearer ${session.accessToken}`);
-  for (const [name, value] of Object.entries(await visitorHeaders(path)))
+  for (const [name, value] of Object.entries(await visitorHeaders()))
     headers.set(name, value);
   // A form sets its own content type, which carries the boundary
   if (!(init?.body instanceof FormData))
