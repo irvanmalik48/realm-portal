@@ -46,8 +46,12 @@ export async function GET(request: NextRequest) {
     return failed;
   }
 
+  const switched = flow.previousSub && flow.previousSub !== session.sub;
   const response = NextResponse.redirect(
-    new URL(flow.returnTo, env.NEXT_PUBLIC_APP_URL),
+    new URL(
+      switched ? "/account?switched=1" : flow.returnTo,
+      env.NEXT_PUBLIC_APP_URL,
+    ),
   );
   response.cookies.set(FLOW_COOKIE, "", cookieOptions(0));
   response.cookies.set(
