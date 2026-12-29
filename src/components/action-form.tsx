@@ -2,7 +2,7 @@
 
 import { CircleCheck, Loader2, ShieldCheck, ShieldX } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef } from "react";
-import type { ActionState } from "@/app/admin/actions";
+import type { ActionState } from "@/app/(portal)/admin/actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,7 @@ export function ActionForm({
         </p>
       ) : null}
       {sim ? (
-        <div className="rounded-md border p-3 text-sm">
+        <div className="border-l-2 border-brass pl-4 text-sm">
           <p className="flex items-center gap-2 font-medium">
             {sim.allowed ? (
               <ShieldCheck className="size-4" aria-hidden />
