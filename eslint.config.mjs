@@ -1,5 +1,5 @@
 import nextPlugin from "@next/eslint-plugin-next";
-import reactCompiler from "eslint-plugin-react-compiler";
+import reactHooks from "eslint-plugin-react-hooks";
 import regexp from "eslint-plugin-regexp";
 import tseslint from "typescript-eslint";
 
@@ -28,12 +28,14 @@ export default [
     },
     plugins: {
       "@next/next": nextPlugin,
-      "react-compiler": reactCompiler,
+      "react-hooks": reactHooks,
     },
     rules: {
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs["core-web-vitals"].rules,
-      "react-compiler/react-compiler": "error",
+      ...reactHooks.configs.flat["recommended-latest"].rules,
+      // Off in doctor.config.json too
+      "react-hooks/set-state-in-effect": "off",
     },
   },
 ];
