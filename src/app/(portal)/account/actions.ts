@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { env } from "@/env";
 import { accountApi } from "@/lib/account";
 import { providerLabels } from "@/lib/providers";
+import { SESSION_COOKIE } from "@/lib/session";
 
 export type AccountState = { error?: string; message?: string };
 
@@ -158,4 +160,22 @@ export async function disableTwoFactor(
     },
     "Two-factor authentication is off.",
   );
+}
+
+export async function deleteAccount(
+  _prev: AccountState,
+  form: FormData,
+): Promise<AccountState> {
+  const result = await accountApi("/delete-account", {
+    method: "POST",
+    body: JSON.stringify({
+      username: field(form, "username"),
+      password: field(form, "password") || undefined,
+      code: field(form, "code") || undefined,
+    }),
+  });
+  if (!result.ok) return { error: sentence(result.error) };
+  // realm-api has ended every session with the account; this is only the cookie
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/signed-out?deleted=1");
 }
