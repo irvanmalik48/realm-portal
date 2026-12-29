@@ -8,7 +8,7 @@ import {
   simulate,
 } from "@/app/(portal)/admin/actions";
 import { ActionForm } from "@/components/action-form";
-import { KeyTile } from "@/components/key-cut";
+import { Avatar } from "@/components/avatar";
 import { LoadError, Page, Section } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { pictureUrl } from "@/lib/account";
 import {
   type Assignment,
   adminApi,
@@ -99,7 +100,11 @@ export default async function UserAccessPage({
       title={
         <span className="flex items-center gap-4">
           <ViewTransition name={`user-${user.id}`} share="morph" default="none">
-            <KeyTile seed={user.id} className="size-14 rounded-lg sm:size-16" />
+            <Avatar
+              name={user.full_name || user.username}
+              url={pictureUrl(user.avatar_url)}
+              className="size-14 rounded-lg text-xl sm:size-16"
+            />
           </ViewTransition>
           <span className="min-w-0">{user.full_name}</span>
         </span>
