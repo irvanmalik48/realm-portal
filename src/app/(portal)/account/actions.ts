@@ -1,0 +1,161 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { env } from "@/env";
+import { accountApi } from "@/lib/account";
+import { providerLabels } from "@/lib/providers";
+
+export type AccountState = { error?: string; message?: string };
+
+const field = (form: FormData, name: string) => {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
+};
+
+/** realm-api phrases some errors as fragments. */
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+async function change(
+  path: string,
+  init: RequestInit,
+  message: string,
+): Promise<AccountState> {
+  const result = await accountApi(path, init);
+  if (!result.ok) return { error: sentence(result.error) };
+  revalidatePath("/account");
+  return { message };
+}
+
+const patchProfile = (
+  values: { full_name?: string; username?: string; avatar_url?: string },
+  message: string,
+) =>
+  change(
+    "/profile",
+    { method: "PATCH", body: JSON.stringify(values) },
+    message,
+  );
+
+export async function updateProfile(
+  _prev: AccountState,
+  form: FormData,
+): Promise<AccountState> {
+  const full_name = field(form, "name").trim();
+  const username = field(form, "username").trim();
+  // realm-api ignores empty values, which would look like a successful save
+  if (!full_name || !username)
+    return { error: "Enter both a name and a username." };
+  return patchProfile({ full_name, username }, "Profile saved.");
+}
+
+export async function uploadPicture(form: FormData): Promise<AccountState> {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0)
+    return { error: "Choose a picture first." };
+  const body = new FormData();
+  body.set("file", file);
+  return change("/avatar", { method: "POST", body }, "Picture updated.");
+}
+
+/** Uses a picture that is already online; an empty address removes the current one. */
+export async function setPictureUrl(url: string): Promise<AccountState> {
+  if (url && !(URL.canParse(url) && new URL(url).protocol === "https:"))
+    return { error: "Enter an address that starts with https://." };
+  return patchProfile(
+    { avatar_url: url },
+    url ? "Picture updated." : "Picture removed.",
+  );
+}
+
+export async function changePassword(
+  _prev: AccountState,
+  form: FormData,
+): Promise<AccountState> {
+  const password = field(form, "new_password");
+  if (password !== field(form, "repeat_password"))
+    return { error: "The new passwords do not match." };
+  return change(
+    "/password",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: field(form, "current_password") || undefined,
+        new_password: password,
+      }),
+    },
+    "Password saved.",
+  );
+}
+
+export async function connectProvider(
+  _prev: AccountState,
+  form: FormData,
+): Promise<AccountState> {
+  const provider = field(form, "provider");
+  if (!Object.hasOwn(providerLabels, provider))
+    return { error: "Unknown provider." };
+  const result = await accountApi<{ ticket: string }>("/oauth/link-ticket", {
+    method: "POST",
+  });
+  if (!result.ok) return { error: sentence(result.error) };
+  // The ticket is short-lived and only allows linking; the browser never sees the session
+  redirect(
+    `${env.OIDC_ISSUER}/v1/auth/${provider}?link=${encodeURIComponent(result.data.ticket)}`,
+  );
+}
+
+export async function disconnectProvider(
+  _prev: AccountState,
+  form: FormData,
+): Promise<AccountState> {
+  return change(
+    `/oauth/${encodeURIComponent(field(form, "provider"))}`,
+    { method: "DELETE" },
+    "Disconnected.",
+  );
+}
+
+export type TwoFactorSetup = { secret: string; qr_code: string };
+
+export async function startTwoFactor(): Promise<
+  AccountState & { setup?: TwoFactorSetup }
+> {
+  const result = await accountApi<TwoFactorSetup>("/2fa/setup", {
+    method: "POST",
+  });
+  if (!result.ok) return { error: sentence(result.error) };
+  const { secret, qr_code } = result.data;
+  return { setup: { secret, qr_code } };
+}
+
+export async function enableTwoFactor(
+  code: string,
+): Promise<AccountState & { recoveryCodes?: string[] }> {
+  const result = await accountApi<{ recovery_codes: string[] }>("/2fa/enable", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+  if (!result.ok) return { error: sentence(result.error) };
+  revalidatePath("/account");
+  return { recoveryCodes: result.data.recovery_codes };
+}
+
+export async function disableTwoFactor(
+  _prev: AccountState,
+  form: FormData,
+): Promise<AccountState> {
+  const proof = field(form, "proof");
+  // Passwords have at least 8 characters, so six digits can only be a code
+  const isCode = /^\d{6}$/.test(proof.trim());
+  return change(
+    "/2fa/disable",
+    {
+      method: "POST",
+      body: JSON.stringify(
+        isCode ? { code: proof.trim() } : { password: proof },
+      ),
+    },
+    "Two-factor authentication is off.",
+  );
+}
