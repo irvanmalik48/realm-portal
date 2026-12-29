@@ -1,13 +1,51 @@
 "use client";
 
 import { useEffect } from "react";
+import { ARRIVAL_COOKIE, ARRIVAL_MAX_AGE } from "@/lib/arrival";
 
-// A little faster than the way in, since someone is waiting for the next page
-const RATE = -1.6;
-const LONGEST_WAIT_MS = 1500;
+// Faster than the way in, since someone is waiting for the next page
+const RATE = -2;
+const LONGEST_WAIT_MS = 2500;
 
-/** After a sign-in: runs the key's trace backwards from wherever it is, then opens `href`. */
-export function LeaveWithKey({ href }: { href: string }) {
+/** Glides the key to the middle of the window while the page around it fades. */
+async function centerKey(key: SVGSVGElement) {
+  const root = document.documentElement;
+  // On wide screens the panel cuts the key off; the glide uncovers the rest of it
+  const box = key.getBoundingClientRect();
+  const edge = key.closest("section")?.getBoundingClientRect().right;
+  const hidden = edge ? Math.max(0, (box.right - edge) / box.width) : 0;
+  root.style.setProperty("--key-hidden", `${hidden * 100}%`);
+  // Someone quick may get here before the key has drawn itself: finish that on the way
+  for (const animation of key.getAnimations({ subtree: true }))
+    animation.playbackRate = 3;
+  key.style.viewTransitionName = "sign-in-key";
+  await document.startViewTransition(() => {
+    root.dataset.leaving = "";
+    key.classList.add("key-centered");
+  }).finished;
+}
+
+/** Runs the key's trace backwards from wherever it is. */
+async function undrawKey(key: SVGSVGElement) {
+  const animations = key.getAnimations({ subtree: true });
+  for (const animation of animations) {
+    animation.playbackRate = RATE;
+    animation.play();
+  }
+  await Promise.allSettled(animations.map((a) => a.finished));
+}
+
+/**
+ * After a sign-in: moves the key to the middle, then opens `href`. A page of this portal
+ * takes the key over from there (see KeyArrival); for other apps it is undrawn here.
+ */
+export function LeaveWithKey({
+  href,
+  toPortal,
+}: {
+  href: string;
+  toPortal: boolean;
+}) {
   useEffect(() => {
     let left = false;
     const leave = () => {
@@ -16,15 +54,21 @@ export function LeaveWithKey({ href }: { href: string }) {
       window.location.assign(href);
     };
 
-    // With reduced motion there is no animation, so this leaves at once
-    const animations = [
-      ...document.querySelectorAll(".key-trace, .key-groove"),
-    ].flatMap((part) => part.getAnimations());
-    for (const animation of animations) {
-      animation.playbackRate = RATE;
-      animation.play();
-    }
-    Promise.allSettled(animations.map((a) => a.finished)).then(leave);
+    const play = async () => {
+      const key = document.querySelector<SVGSVGElement>(".key-stage");
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+      if (!key || still.matches) return;
+      if ("startViewTransition" in document) {
+        await centerKey(key);
+        if (left) return;
+        if (toPortal) {
+          document.cookie = `${ARRIVAL_COOKIE}=1; path=/; max-age=${ARRIVAL_MAX_AGE}; samesite=lax`;
+          return;
+        }
+      }
+      await undrawKey(key);
+    };
+    play().then(leave, leave);
     // Browsers pause animations in tabs that are out of view
     const timer = setTimeout(leave, LONGEST_WAIT_MS);
 
@@ -37,8 +81,9 @@ export function LeaveWithKey({ href }: { href: string }) {
       left = true;
       clearTimeout(timer);
       window.removeEventListener("pageshow", onShow);
+      delete document.documentElement.dataset.leaving;
     };
-  }, [href]);
+  }, [href, toPortal]);
 
   return (
     <>
