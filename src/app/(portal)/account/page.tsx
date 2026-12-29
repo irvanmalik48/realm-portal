@@ -68,7 +68,7 @@ function SessionSection() {
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ linked?: string; error?: string }>;
+  searchParams: Promise<{ linked?: string; error?: string; switched?: string }>;
 }) {
   const [result, params] = await Promise.all([
     accountApi<{ user: Account }>("/me"),
@@ -87,7 +87,12 @@ export default async function AccountPage({
     );
 
   const { user } = result.data;
-  const outcome = linkOutcome(params);
+  const outcome = params.switched
+    ? {
+        error: true,
+        text: `You signed in to a different account and are now using ${user.username}. Nothing was changed. To go back, sign out and sign in to the other account.`,
+      }
+    : linkOutcome(params);
   const picture = pictureUrl(user.avatar_url);
   const suggestions = (user.connected_accounts ?? []).flatMap((account) => {
     const url = pictureUrl(account.avatar_url);
