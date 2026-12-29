@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useActionState, ViewTransition } from "react";
 import { AuthHeading } from "@/components/auth-shell";
 import { IconInput } from "@/components/icon-input";
+import { LeaveWithKey } from "@/components/leave-with-key";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,8 @@ export function RegisterForm({ authRequestId }: { authRequestId?: string }) {
     createAccount,
     {},
   );
+
+  const busy = pending || Boolean(state.redirectUrl);
 
   return (
     <ViewTransition
@@ -109,9 +112,9 @@ export function RegisterForm({ authRequestId }: { authRequestId?: string }) {
               />
               <FieldDescription>At least 8 characters.</FieldDescription>
             </Field>
-            <Button type="submit" size="lg" disabled={pending}>
+            <Button type="submit" size="lg" disabled={busy}>
               Create account
-              {pending ? (
+              {busy ? (
                 <Loader2 className="animate-spin" aria-hidden />
               ) : (
                 <ArrowRight aria-hidden />
@@ -119,6 +122,7 @@ export function RegisterForm({ authRequestId }: { authRequestId?: string }) {
             </Button>
           </FieldGroup>
         </form>
+        {state.redirectUrl ? <LeaveWithKey href={state.redirectUrl} /> : null}
         <p className="mt-8 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
