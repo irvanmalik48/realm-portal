@@ -3,7 +3,7 @@
 import { ImageUp, Loader2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import Cropper, { type Area } from "react-easy-crop";
-import { KeyTile } from "@/components/key-cut";
+import { Avatar } from "@/components/avatar";
 import { PlainImage } from "@/components/plain-image";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,21 +13,20 @@ import { cropSquare } from "@/lib/crop-image";
 import { type AccountState, setPictureUrl, uploadPicture } from "./actions";
 
 type Props = {
-  seed: string;
+  name: string;
   url: string | null;
   /** Pictures of the connected Google and GitHub accounts. */
   suggestions: { label: string; url: string }[];
 };
 
 /** The profile picture with everything that can be done to it. */
-export function Picture({ seed, url, suggestions }: Props) {
+export function Picture({ name, url, suggestions }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [state, setState] = useState<AccountState>({});
   const [pending, startTransition] = useTransition();
 
@@ -79,16 +78,12 @@ export function Picture({ seed, url, suggestions }: Props) {
 
   return (
     <div className="flex items-center gap-5">
-      {url && url !== failedUrl ? (
-        <PlainImage
-          src={url}
-          alt="Your profile"
-          onError={() => setFailedUrl(url)}
-          className="size-20 shrink-0 rounded-xl bg-muted object-cover"
-        />
-      ) : (
-        <KeyTile seed={seed} className="size-20 rounded-xl" />
-      )}
+      <Avatar
+        name={name}
+        url={url}
+        alt="Your profile"
+        className="size-20 rounded-xl text-2xl"
+      />
       <div className="flex flex-col items-start gap-2">
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={open}>
