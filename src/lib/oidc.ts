@@ -4,6 +4,10 @@ import * as client from "openid-client";
 import { env } from "@/env";
 import type { Session } from "@/lib/session";
 
+// Requests to realm-api hold up the page being opened, so they give up sooner than the
+// library's 30 seconds
+const TIMEOUT_SECONDS = 10;
+
 // How long an expired session survives failed refreshes, e.g. while realm-api restarts
 const OUTAGE_GRACE_MS = 10 * 60_000;
 
@@ -19,9 +23,11 @@ export function oidcConfig(): Promise<client.Configuration> {
         env.PORTAL_CLIENT_ID,
         { id_token_signed_response_alg: "EdDSA" },
         client.ClientSecretBasic(env.PORTAL_CLIENT_SECRET),
-        issuer.protocol === "http:"
-          ? { execute: [client.allowInsecureRequests] }
-          : undefined,
+        {
+          timeout: TIMEOUT_SECONDS,
+          execute:
+            issuer.protocol === "http:" ? [client.allowInsecureRequests] : [],
+        },
       )
       .catch((error: unknown) => {
         configPromise = null;
