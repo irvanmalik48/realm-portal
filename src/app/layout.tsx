@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { cn } from "@/lib/utils";
@@ -30,11 +31,13 @@ export const viewport: Viewport = {
   width: "device-width",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // A page built in advance could not carry the script nonce of its request
+  await connection();
   return (
     <html lang="en" className="scheme-dark dark">
       <body
