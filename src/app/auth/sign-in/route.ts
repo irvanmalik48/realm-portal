@@ -4,15 +4,19 @@ import { env } from "@/env";
 import { oidcConfig, redirectUri } from "@/lib/oidc";
 import { safeReturnTo } from "@/lib/return-to";
 import { cookieOptions, FLOW_COOKIE, FLOW_MAX_AGE, seal } from "@/lib/session";
+import { returnToSection } from "@/lib/sign-in-again";
 
 // Starts the portal's own sign-in: PKCE, state and nonce are kept in a short-lived
 // encrypted cookie and checked again in /auth/callback.
 export async function GET(request: Request) {
-  const returnTo = safeReturnTo(
-    // safeReturnTo only lets same-origin paths through
-    // react-doctor-disable-next-line react-doctor/url-prefilled-privileged-action
-    new URL(request.url).searchParams.get("returnTo"),
-  );
+  const params = new URL(request.url).searchParams;
+  const again = params.get("again");
+  const returnTo =
+    again === null
+      ? // safeReturnTo only lets same-origin paths through
+        // react-doctor-disable-next-line react-doctor/url-prefilled-privileged-action
+        safeReturnTo(params.get("returnTo"))
+      : returnToSection(again);
   const codeVerifier = client.randomPKCECodeVerifier();
   const state = client.randomState();
   const nonce = client.randomNonce();
@@ -34,6 +38,8 @@ export async function GET(request: Request) {
     code_challenge_method: "S256",
     state,
     nonce,
+    // Asks for a new sign-in instead of continuing the one realm-api remembers
+    ...(again === null ? {} : { prompt: "login" }),
   });
 
   const response = NextResponse.redirect(authorizationUrl);
