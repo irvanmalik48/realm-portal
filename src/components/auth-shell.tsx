@@ -14,7 +14,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto] lg:grid-cols-2 lg:grid-rows-[1fr_auto]">
       <section className="flex flex-col justify-between gap-12 overflow-hidden px-5 pt-6 lg:row-span-2 lg:border-r lg:bg-card/50 lg:p-10">
         <div className="flex items-center gap-2.5 font-semibold tracking-tight">
-          <KeyRound className="size-5 text-brass" aria-hidden />
+          <KeyRound className="size-5" aria-hidden />
           Realm Accounts
         </div>
         <Key
