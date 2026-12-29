@@ -14,6 +14,7 @@ import {
   disconnectProvider,
   updateProfile,
 } from "./actions";
+import { DeleteAccount } from "./delete-account";
 import { LinkNotice } from "./link-notice";
 import { Picture } from "./picture";
 import { TwoFactor } from "./two-factor";
@@ -274,6 +275,23 @@ export default async function AccountPage({
       </Section>
 
       <SessionSection />
+
+      <Section
+        id="delete"
+        title="Delete account"
+        description="Removes your account from every Realm app."
+      >
+        <DeleteAccount
+          username={user.username}
+          proof={
+            user.has_password
+              ? "password"
+              : user.two_factor_enabled
+                ? "code"
+                : null
+          }
+        />
+      </Section>
     </Page>
   );
 }
