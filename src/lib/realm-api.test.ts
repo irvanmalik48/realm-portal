@@ -2,11 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getLoginRequest,
   loginErrorMessage,
+  registerAccount,
   submitPassword,
+  submitSecondFactor,
 } from "./realm-api";
 
+const visitor = vi.hoisted(() => ({ headers: new Headers() }));
+
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => visitor.headers }));
 
 const answer = (status: number, body: unknown, headers = {}) =>
   vi.stubGlobal(
@@ -15,7 +19,11 @@ const answer = (status: number, body: unknown, headers = {}) =>
   );
 const signIn = () => submitPassword("r1", "someone", "password");
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  visitor.headers = new Headers();
+});
 
 describe("sign-in answers", () => {
   it("follows only realm-api's completion step", async () => {
@@ -62,6 +70,58 @@ describe("sign-in answers", () => {
         signal: expect.any(AbortSignal),
       }),
     );
+  });
+});
+
+describe("visitor address", () => {
+  const basic = `Basic ${btoa("portal:test-secret")}`;
+  const register = () =>
+    registerAccount({
+      full_name: "A",
+      username: "a",
+      email: "a",
+      password: "p",
+    });
+  const sent = async (request: () => Promise<unknown>) => {
+    answer(200, {});
+    await request();
+    return new Headers(vi.mocked(fetch).mock.calls[0][1]?.headers);
+  };
+  const comeFrom = (address: string) => {
+    vi.stubEnv("VERCEL", "1");
+    visitor.headers = new Headers({ "x-vercel-forwarded-for": address });
+  };
+
+  it.each([
+    ["password", signIn],
+    ["second factor", () => submitSecondFactor("r1", "123456")],
+    ["sign-in lookup", () => getLoginRequest("r1")],
+  ])(
+    "goes with the %s, which already carries credentials",
+    async (_, request) => {
+      comeFrom("2001:db8:1:2::9");
+      const headers = await sent(request);
+      expect(headers.get("X-Realm-Client-IP")).toBe("2001:db8:1:2::9");
+      expect(headers.get("Authorization")).toBe(basic);
+      expect(headers.has("X-Realm-Client-Auth")).toBe(false);
+    },
+  );
+
+  it("goes with the credentials when creating an account", async () => {
+    comeFrom("203.0.113.7");
+    const headers = await sent(register);
+    expect(headers.get("X-Realm-Client-IP")).toBe("203.0.113.7");
+    expect(headers.get("X-Realm-Client-Auth")).toBe(basic);
+  });
+
+  it("is left out when it is not known", async () => {
+    for (const request of [signIn, register]) {
+      const headers = await sent(request);
+      expect(headers.has("X-Realm-Client-IP")).toBe(false);
+      expect(headers.has("X-Realm-Client-Auth")).toBe(false);
+    }
+    comeFrom("203.0.113.7, 203.0.113.8");
+    expect((await sent(signIn)).has("X-Realm-Client-IP")).toBe(false);
   });
 });
 
