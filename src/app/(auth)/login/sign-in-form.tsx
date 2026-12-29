@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useActionState, useState, ViewTransition } from "react";
 import { AuthHeading } from "@/components/auth-shell";
 import { IconInput } from "@/components/icon-input";
+import { LeaveWithKey } from "@/components/leave-with-key";
 import { GitHubLogo, GoogleLogo } from "@/components/logos/providers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -55,6 +56,7 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
     verifySecondFactor,
     { step: "2fa" },
   );
+  const busy = pending || Boolean(state.redirectUrl);
   const [useRecovery, setUseRecovery] = useState(false);
   const [otp, setOtp] = useState("");
 
@@ -114,9 +116,9 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
           <Button
             type="submit"
             size="lg"
-            disabled={pending || (!useRecovery && otp.length !== 6)}
+            disabled={busy || (!useRecovery && otp.length !== 6)}
           >
-            {pending ? (
+            {busy ? (
               <Loader2 className="animate-spin" aria-hidden />
             ) : (
               <ShieldCheck aria-hidden />
@@ -139,6 +141,7 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
           </Button>
         </FieldGroup>
       </form>
+      {state.redirectUrl ? <LeaveWithKey href={state.redirectUrl} /> : null}
     </div>
   );
 }
@@ -159,6 +162,8 @@ export function SignInForm({
       error: notice,
     },
   );
+
+  const busy = pending || Boolean(state.redirectUrl);
 
   // Separate keys, so moving on to the code slides one step out and the next one in
   if (state.step === "2fa")
@@ -217,9 +222,9 @@ export function SignInForm({
                 required
               />
             </Field>
-            <Button type="submit" size="lg" disabled={pending}>
+            <Button type="submit" size="lg" disabled={busy}>
               Continue
-              {pending ? (
+              {busy ? (
                 <Loader2 className="animate-spin" aria-hidden />
               ) : (
                 <ArrowRight aria-hidden />
@@ -227,6 +232,7 @@ export function SignInForm({
             </Button>
           </FieldGroup>
         </form>
+        {state.redirectUrl ? <LeaveWithKey href={state.redirectUrl} /> : null}
         {providers.length > 0 ? (
           <div className="mt-6 flex flex-col gap-3">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
