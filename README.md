@@ -78,6 +78,10 @@ Addresses come from the headers Vercel writes, so limits per address apply only 
 IPv6 addresses count per /64 network. Sign-in and sign-up requests pass the address on to
 realm-api in `X-Realm-Client-IP`, so that its limits count visitors and not this server.
 
+Some account changes need a recent sign-in. realm-api then answers with the code
+`reauth_required`, and the page offers to sign in again (`/auth/sign-in?again=<section>`,
+which sends `prompt=login`). The change is not repeated on its own.
+
 `src/proxy.ts` gives every page its own Content-Security-Policy, whose nonce lets only the
 page's own scripts run. Pages are therefore always rendered per request. The other security
 headers are in `next.config.ts`.
