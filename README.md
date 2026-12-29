@@ -75,7 +75,7 @@ the memory of each server instance (`src/lib/limits.ts`):
 | Every other call to realm-api, page loads too  | 300 per minute    | user        |
 
 Addresses come from the headers Vercel writes, so limits per address apply only there.
-IPv6 addresses count per /64 network. Sign-in and sign-up requests pass the address on to
+IPv6 addresses count per /64 network. Requests made for a visitor pass the address on to
 realm-api in `X-Realm-Client-IP`, so that its limits count visitors and not this server.
 
 Some account changes need a recent sign-in. realm-api then answers with the code
