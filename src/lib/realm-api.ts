@@ -1,6 +1,7 @@
 import "server-only";
 
 import { env } from "@/env";
+import { providerLabels } from "@/lib/providers";
 
 // Calls realm-api's login API as the portal's own OIDC client. These endpoints accept
 // no other caller, so the browser never talks to them directly.
@@ -14,11 +15,6 @@ export type LoginRequestInfo = {
   first_party: boolean;
   providers?: string[];
   second_factor_pending?: boolean;
-};
-
-const providerLabels: Record<string, string> = {
-  google: "Google",
-  github: "GitHub",
 };
 
 /**
@@ -45,7 +41,7 @@ const loginErrors: Record<string, string> = {
   email_unverified: "The provider has not verified your email address.",
   account_deactivated: "This account has been deactivated.",
   mfa_required:
-    "This app requires two-factor authentication. Turn it on in your account first.",
+    "This app requires two-factor authentication. Sign in to Realm Accounts and turn it on there first.",
   request_expired: "This sign-in expired. Go back to the app and try again.",
 };
 
@@ -120,6 +116,23 @@ export async function submitPassword(
     }),
   });
   return checkResult(body);
+}
+
+/** Creates an account. Returns the reason when realm-api refuses it. */
+export async function registerAccount(input: {
+  full_name: string;
+  username: string;
+  email: string;
+  password: string;
+}): Promise<{ error?: string }> {
+  const { status, body } = await call<{ error?: string }>("/v1/auth/register", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  if (status === 201) return {};
+  return {
+    error: body.error ?? "The account could not be created. Try again.",
+  };
 }
 
 export async function submitSecondFactor(authRequestId: string, code: string) {
