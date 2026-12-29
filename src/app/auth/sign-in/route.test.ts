@@ -1,5 +1,12 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { FLOW_COOKIE, type LoginFlow, unseal } from "@/lib/session";
+import {
+  FLOW_COOKIE,
+  type LoginFlow,
+  SESSION_COOKIE,
+  seal,
+  unseal,
+} from "@/lib/session";
 import { signInAgainUrl } from "@/lib/sign-in-again";
 import { GET } from "./route";
 
@@ -20,7 +27,15 @@ vi.mock("@/lib/oidc", async () => {
 });
 
 async function start(path: string) {
-  const response = await GET(new Request(`https://accounts.example${path}`));
+  const session = await seal(
+    { sub: "u1", accessToken: "t", accessTokenExpiresAt: 0, idToken: "" },
+    60,
+  );
+  const response = await GET(
+    new NextRequest(`https://accounts.example${path}`, {
+      headers: { cookie: `${SESSION_COOKIE}=${session}` },
+    }),
+  );
   const to = new URL(response.headers.get("location") ?? "");
   const flow = await unseal<LoginFlow>(
     response.cookies.get(FLOW_COOKIE)?.value,
@@ -33,6 +48,7 @@ describe("sign-in", () => {
     const { to, flow } = await start("/auth/sign-in?returnTo=/admin/roles");
     expect(to.searchParams.has("prompt")).toBe(false);
     expect(flow?.returnTo).toBe("/admin/roles");
+    expect(flow?.previousSub).toBeUndefined();
   });
 
   it("asks for a new sign-in with the usual checks in place", async () => {
@@ -52,10 +68,12 @@ describe("sign-in", () => {
     expect(Object.keys(flow ?? {}).sort()).toEqual([
       "codeVerifier",
       "nonce",
+      "previousSub",
       "returnTo",
       "state",
     ]);
     expect(flow?.returnTo).toBe("/account#password");
+    expect(flow?.previousSub).toBe("u1");
   });
 
   it.each([
