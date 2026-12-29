@@ -32,7 +32,7 @@ export default async function PortalLayout({
       >
         <div className="mx-auto flex w-full max-w-5xl flex-col justify-between gap-x-8 px-5 sm:flex-row sm:items-center lg:px-8">
           <div className="flex items-center gap-2.5 pt-3.5 font-semibold tracking-tight sm:pt-0">
-            <KeyRound className="size-5 text-brass" aria-hidden />
+            <KeyRound className="size-5" aria-hidden />
             Realm Accounts
           </div>
           <PortalNav items={items} />
