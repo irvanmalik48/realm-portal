@@ -38,8 +38,9 @@ function linkOutcome({ linked, error }: { linked?: string; error?: string }) {
   if (error)
     return {
       error: true,
-      text:
-        linkErrors[error] ?? "The account could not be connected. Try again.",
+      text: Object.hasOwn(linkErrors, error)
+        ? linkErrors[error]
+        : "The account could not be connected. Try again.",
     };
   return null;
 }
