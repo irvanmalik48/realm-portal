@@ -23,7 +23,13 @@ import {
 } from "@/components/ui/field";
 import { createAccount, type RegisterState } from "./actions";
 
-export function RegisterForm({ authRequestId }: { authRequestId?: string }) {
+export function RegisterForm({
+  authRequestId,
+  toPortal,
+}: {
+  authRequestId?: string;
+  toPortal: boolean;
+}) {
   const [state, action, pending] = useActionState<RegisterState, FormData>(
     createAccount,
     {},
@@ -122,7 +128,9 @@ export function RegisterForm({ authRequestId }: { authRequestId?: string }) {
             </Button>
           </FieldGroup>
         </form>
-        {state.redirectUrl ? <LeaveWithKey href={state.redirectUrl} /> : null}
+        {state.redirectUrl ? (
+          <LeaveWithKey href={state.redirectUrl} toPortal={toPortal} />
+        ) : null}
         <p className="mt-8 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link
