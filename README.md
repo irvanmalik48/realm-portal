@@ -1,7 +1,7 @@
 # Realm Accounts (realm-portal)
 
 The sign-in site for every Realm app, and the console for who can do what. realm-api is
-the OpenID Connect provider; this portal renders its sign-in screens, lets people see
+the OpenID Connect provider; this portal renders its sign-in screens, lets people manage
 their account, and lets administrators manage CASL roles and permissions.
 
 ## How sign-in works
@@ -23,6 +23,16 @@ The portal's own pages (`/account`, `/admin`) use the same flow through `/auth/s
 and `/auth/callback`: authorization code with PKCE, tokens kept in an encrypted HttpOnly
 cookie, refreshed by `src/proxy.ts`, and ended with `/auth/sign-out`, which signs the
 browser out of every Realm app.
+
+People without an account create one on `/register`, linked from the sign-in page, and
+continue to the app they came from.
+
+## Your account (`/account`)
+
+The only place where people change their name, username, picture, password, two-factor
+authentication and connected Google or GitHub accounts. Other apps link here. Server
+actions call realm-api's `/v1/auth` API with the signed-in user's access token. Connecting
+a provider uses a short-lived ticket, and realm-api returns the browser here afterwards.
 
 ## Access control (`/admin`)
 
