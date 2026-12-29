@@ -45,6 +45,7 @@ export default async function LoginPage({
       loginHint={request.login_hint}
       requiresMfa={request.requires_mfa}
       providers={providerLinks(authRequestID, request.providers)}
+      toPortal={request.client_id === env.PORTAL_CLIENT_ID}
       completionUrl={`${env.OIDC_ISSUER}/oidc/login/complete`}
       secondFactorPending={Boolean(request.second_factor_pending)}
       notice={loginErrorMessage(error)}
