@@ -3,14 +3,24 @@ import { NextResponse } from "next/server";
 import * as client from "openid-client";
 import { env } from "@/env";
 import { oidcConfig, signedOutUri } from "@/lib/oidc";
-import { SESSION_COOKIE, type Session, unseal } from "@/lib/session";
+import {
+  cookieOptions,
+  SESSION_COOKIE,
+  type Session,
+  unseal,
+} from "@/lib/session";
 
-// POST only, so a cross-site link cannot sign someone out. Ends the SSO session at the
-// provider too, which revokes every token issued in it.
-export async function POST() {
+// Only this site's own form may sign someone out. Ends the SSO session at the provider
+// too, which revokes every token issued in it.
+export async function POST(request: Request) {
+  if (request.headers.get("origin") !== new URL(env.NEXT_PUBLIC_APP_URL).origin)
+    return new NextResponse("Sign out from your account page.", {
+      status: 403,
+    });
+
   const store = await cookies();
   const session = await unseal<Session>(store.get(SESSION_COOKIE)?.value);
-  store.delete(SESSION_COOKIE);
+  store.set(SESSION_COOKIE, "", cookieOptions(0));
 
   if (!session) {
     return NextResponse.redirect(
