@@ -1,7 +1,15 @@
 import "server-only";
 
 import { env } from "@/env";
+import { fetchApi } from "@/lib/fetch-api";
+import {
+  hitByAddress,
+  lookupLimiter,
+  registerLimiter,
+  signInLimiter,
+} from "@/lib/limits";
 import { providerLabels } from "@/lib/providers";
+import { waitMessage } from "@/lib/rate-limit";
 
 // Calls realm-api's login API as the portal's own OIDC client. These endpoints accept
 // no other caller, so the browser never talks to them directly.
@@ -46,7 +54,11 @@ const loginErrors: Record<string, string> = {
 };
 
 export const loginErrorMessage = (code?: string) =>
-  code ? (loginErrors[code] ?? "Sign-in failed. Try again.") : undefined;
+  code
+    ? Object.hasOwn(loginErrors, code)
+      ? loginErrors[code]
+      : "Sign-in failed. Try again."
+    : undefined;
 
 export type LoginResult =
   | { status: "complete"; redirect_url: string }
@@ -66,9 +78,8 @@ async function call<T>(
   try {
     // Callers decide by the returned status
     // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
-    response = await fetch(`${env.OIDC_ISSUER}${path}`, {
+    response = await fetchApi(path, {
       ...init,
-      cache: "no-store",
       headers: {
         Authorization: basicAuth(),
         "Content-Type": "application/json",
@@ -84,6 +95,14 @@ async function call<T>(
       } as T,
     };
   }
+  if (response.status === 429)
+    return {
+      status: 429,
+      body: {
+        status: "error",
+        error: waitMessage(Number(response.headers.get("retry-after"))),
+      } as T,
+    };
   const body = (await response.json().catch(() => ({
     status: "error",
     error: "Sign-in service returned an unexpected response",
@@ -91,14 +110,15 @@ async function call<T>(
   return { status: response.status, body };
 }
 
-/** Looks up a sign-in request; null means it expired, "unavailable" that realm-api is down. */
+/** Looks up a sign-in request; null means it expired, "unavailable" to try again later. */
 export async function getLoginRequest(
   id: string,
 ): Promise<LoginRequestInfo | "unavailable" | null> {
+  if (await hitByAddress(lookupLimiter)) return "unavailable";
   const { status, body } = await call<LoginRequestInfo>(
     `/v1/oidc/auth-requests/${encodeURIComponent(id)}`,
   );
-  if (status >= 500) return "unavailable";
+  if (status >= 500 || status === 429) return "unavailable";
   return status === 200 ? body : null;
 }
 
@@ -106,7 +126,9 @@ export async function submitPassword(
   authRequestId: string,
   identifier: string,
   password: string,
-) {
+): Promise<LoginResult> {
+  const wait = await hitByAddress(signInLimiter);
+  if (wait) return { status: "error", error: waitMessage(wait) };
   const { body } = await call<LoginResult>("/v1/oidc/login/password", {
     method: "POST",
     body: JSON.stringify({
@@ -125,6 +147,8 @@ export async function registerAccount(input: {
   email: string;
   password: string;
 }): Promise<{ error?: string }> {
+  const wait = await hitByAddress(registerLimiter);
+  if (wait) return { error: waitMessage(wait) };
   const { status, body } = await call<{ error?: string }>("/v1/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
@@ -135,7 +159,12 @@ export async function registerAccount(input: {
   };
 }
 
-export async function submitSecondFactor(authRequestId: string, code: string) {
+export async function submitSecondFactor(
+  authRequestId: string,
+  code: string,
+): Promise<LoginResult> {
+  const wait = await hitByAddress(signInLimiter);
+  if (wait) return { status: "error", error: waitMessage(wait) };
   const { body } = await call<LoginResult>("/v1/oidc/login/2fa", {
     method: "POST",
     body: JSON.stringify({ auth_request_id: authRequestId, code }),
@@ -143,16 +172,25 @@ export async function submitSecondFactor(authRequestId: string, code: string) {
   return checkResult(body);
 }
 
-/** Only follow completion URLs that point back at the provider's completion step. */
-function checkResult(result: LoginResult): LoginResult {
+/**
+ * Only follow completion URLs that point back at the provider's completion step. Errors
+ * from outside the login API carry no status of their own.
+ */
+function checkResult(
+  result: LoginResult | { status?: undefined; error?: string },
+): LoginResult {
+  if (result.status === "2fa_required") return result;
+  if (result.status !== "complete")
+    return {
+      status: "error",
+      error: result.error ?? "Sign-in failed. Try again.",
+    };
   if (
-    result.status === "complete" &&
-    !result.redirect_url.startsWith(`${env.OIDC_ISSUER}/oidc/login/complete?`)
-  ) {
+    !result.redirect_url?.startsWith(`${env.OIDC_ISSUER}/oidc/login/complete?`)
+  )
     return {
       status: "error",
       error: "Sign-in service returned an unexpected redirect",
     };
-  }
   return result;
 }
