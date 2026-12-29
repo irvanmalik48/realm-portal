@@ -5,23 +5,16 @@ import {
   KeyRound,
   Loader2,
   LockKeyhole,
-  LogIn,
   RotateCcw,
   ShieldCheck,
   Smartphone,
   UserRound,
 } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useState, ViewTransition } from "react";
+import { AuthHeading } from "@/components/auth-shell";
 import { GitHubLogo, GoogleLogo } from "@/components/logos/providers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -80,94 +73,87 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
   const [otp, setOtp] = useState("");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="size-5" aria-hidden />
-          Two-factor check
-        </CardTitle>
-        <CardDescription>
-          {useRecovery
-            ? "Enter one of the recovery codes you saved when you turned on 2FA."
-            : "Enter the 6-digit code from your authenticator app."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form action={action}>
-          <input type="hidden" name="authRequestId" value={authRequestId} />
-          <FieldGroup>
-            {state.error ? (
-              <Alert variant="destructive">
-                <AlertDescription>{state.error}</AlertDescription>
-              </Alert>
-            ) : null}
-            {useRecovery ? (
-              <Field>
-                <FieldLabel htmlFor="code">Recovery code</FieldLabel>
-                <IconInput
-                  icon={KeyRound}
-                  id="code"
-                  name="code"
-                  placeholder="XXXX-XXXX"
-                  autoComplete="off"
-                  autoFocus
-                  required
-                />
-              </Field>
+    <div>
+      <AuthHeading title="Two-factor check">
+        {useRecovery
+          ? "Enter one of the recovery codes you saved when you turned on 2FA."
+          : "Enter the 6-digit code from your authenticator app."}
+      </AuthHeading>
+      <form action={action}>
+        <input type="hidden" name="authRequestId" value={authRequestId} />
+        <FieldGroup>
+          {state.error ? (
+            <Alert variant="destructive">
+              <AlertDescription>{state.error}</AlertDescription>
+            </Alert>
+          ) : null}
+          {useRecovery ? (
+            <Field>
+              <FieldLabel htmlFor="code">Recovery code</FieldLabel>
+              <IconInput
+                icon={KeyRound}
+                id="code"
+                name="code"
+                placeholder="XXXX-XXXX"
+                autoComplete="off"
+                autoFocus
+                required
+              />
+            </Field>
+          ) : (
+            <Field>
+              <FieldLabel htmlFor="code" className="justify-center">
+                Authentication code
+              </FieldLabel>
+              <InputOTP
+                id="code"
+                name="code"
+                maxLength={6}
+                containerClassName="justify-center"
+                value={otp}
+                onChange={setOtp}
+                autoFocus
+              >
+                <InputOTPGroup>
+                  <InputOTPSlot index={0} />
+                  <InputOTPSlot index={1} />
+                  <InputOTPSlot index={2} />
+                  <InputOTPSlot index={3} />
+                  <InputOTPSlot index={4} />
+                  <InputOTPSlot index={5} />
+                </InputOTPGroup>
+              </InputOTP>
+            </Field>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            disabled={pending || (!useRecovery && otp.length !== 6)}
+          >
+            {pending ? (
+              <Loader2 className="animate-spin" aria-hidden />
             ) : (
-              <Field>
-                <FieldLabel htmlFor="code" className="justify-center">
-                  Authentication code
-                </FieldLabel>
-                <InputOTP
-                  id="code"
-                  name="code"
-                  maxLength={6}
-                  containerClassName="justify-center"
-                  value={otp}
-                  onChange={setOtp}
-                  autoFocus
-                >
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
-              </Field>
+              <ShieldCheck aria-hidden />
             )}
-            <Button
-              type="submit"
-              disabled={pending || (!useRecovery && otp.length !== 6)}
-            >
-              {pending ? (
-                <Loader2 className="animate-spin" aria-hidden />
-              ) : (
-                <ShieldCheck aria-hidden />
-              )}
-              Verify
-            </Button>
-            <Button
-              type="button"
-              variant="link"
-              onClick={() => setUseRecovery((v) => !v)}
-            >
-              {useRecovery ? (
-                <Smartphone aria-hidden />
-              ) : (
-                <RotateCcw aria-hidden />
-              )}
-              {useRecovery
-                ? "Use an authenticator code instead"
-                : "Use a recovery code"}
-            </Button>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+            Verify
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => setUseRecovery((v) => !v)}
+          >
+            {useRecovery ? (
+              <Smartphone aria-hidden />
+            ) : (
+              <RotateCcw aria-hidden />
+            )}
+            {useRecovery
+              ? "Use an authenticator code instead"
+              : "Use a recovery code"}
+          </Button>
+        </FieldGroup>
+      </form>
+    </div>
   );
 }
 
@@ -188,25 +174,24 @@ export function SignInForm({
     },
   );
 
+  // Separate keys, so moving on to the code slides one step out and the next one in
   if (state.step === "2fa")
-    return <SecondFactorForm authRequestId={authRequestId} />;
+    return (
+      <ViewTransition key="2fa" enter="nav-forward" default="none">
+        <SecondFactorForm authRequestId={authRequestId} />
+      </ViewTransition>
+    );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <LogIn className="size-5" aria-hidden />
-          Sign in
-        </CardTitle>
-        <CardDescription>
+    <ViewTransition key="password" exit="nav-forward" default="none">
+      <div>
+        <AuthHeading title="Sign in">
           to continue to{" "}
           <span className="font-medium text-foreground">{clientName}</span>
           {requiresMfa
             ? ". This app requires two-factor authentication."
             : null}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+        </AuthHeading>
         <form action={action}>
           <input type="hidden" name="authRequestId" value={authRequestId} />
           <FieldGroup>
@@ -241,7 +226,7 @@ export function SignInForm({
                 required
               />
             </Field>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="lg" disabled={pending}>
               Continue
               {pending ? (
                 <Loader2 className="animate-spin" aria-hidden />
@@ -276,7 +261,7 @@ export function SignInForm({
             })}
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </ViewTransition>
   );
 }
