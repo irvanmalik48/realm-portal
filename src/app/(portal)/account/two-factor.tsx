@@ -4,11 +4,13 @@ import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { ActionForm } from "@/components/action-form";
 import { PlainImage } from "@/components/plain-image";
+import { SignInAgain } from "@/components/sign-in-again";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  type AccountState,
   disableTwoFactor,
   enableTwoFactor,
   startTwoFactor,
@@ -78,7 +80,7 @@ export function TwoFactor({
 }) {
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [error, setError] = useState<string>();
+  const [refused, setRefused] = useState<AccountState>({});
   const [turningOff, setTurningOff] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -128,9 +130,9 @@ export function TwoFactor({
 
   const begin = () =>
     startTransition(async () => {
-      const result = await startTwoFactor();
-      setError(result.error);
-      setSetup(result.setup ?? null);
+      const { setup, ...outcome } = await startTwoFactor();
+      setRefused(outcome);
+      setSetup(setup ?? null);
       setTurningOff(false);
     });
 
@@ -138,20 +140,23 @@ export function TwoFactor({
     event.preventDefault();
     const code = String(new FormData(event.currentTarget).get("code"));
     startTransition(async () => {
-      const result = await enableTwoFactor(code);
-      setError(result.error);
-      if (!result.recoveryCodes) return;
-      setCodes(result.recoveryCodes);
+      const { recoveryCodes, ...outcome } = await enableTwoFactor(code);
+      setRefused(outcome);
+      if (!recoveryCodes) return;
+      setCodes(recoveryCodes);
       setSetup(null);
     });
   };
 
   return (
     <div className="flex flex-col items-start gap-5">
-      {error ? (
+      {refused.error ? (
         <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{refused.error}</AlertDescription>
         </Alert>
+      ) : null}
+      {refused.signInAgain ? (
+        <SignInAgain section={refused.signInAgain} />
       ) : null}
       {setup ? (
         <form
@@ -194,7 +199,7 @@ export function TwoFactor({
                 variant="ghost"
                 onClick={() => {
                   setSetup(null);
-                  setError(undefined);
+                  setRefused({});
                 }}
               >
                 Cancel
