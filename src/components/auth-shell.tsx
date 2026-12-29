@@ -17,11 +17,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <KeyRound className="size-5" aria-hidden />
           Realm Accounts
         </div>
-        <Key
-          seed="realm"
-          outline
-          className="hidden w-[118%] max-w-none lg:block"
-        />
+        <Key seed="realm" outline className="w-48 lg:w-[118%] lg:max-w-none" />
         <div className="hidden max-w-md flex-col gap-3 lg:flex">
           <p className="text-4xl font-semibold tracking-tight text-balance">
             One account for every Realm app.
