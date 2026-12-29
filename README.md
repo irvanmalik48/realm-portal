@@ -61,6 +61,26 @@ exactly the operators realm-api supports.
 `realm-api/internal/authz/testdata/conformance`, which is the source of truth. Both
 repositories run these fixtures, so copy them again whenever they change there.
 
+## Limits and headers
+
+realm-api enforces the limits that count. The portal adds its own in front of them, kept in
+the memory of each server instance (`src/lib/limits.ts`):
+
+| What                                           | Limit             | Counted per |
+| ---------------------------------------------- | ----------------- | ----------- |
+| Sign-in attempts, passwords and codes together | 20 per minute     | address     |
+| New accounts                                   | 10 per 10 minutes | address     |
+| Opening the sign-in or sign-up page            | 60 per minute     | address     |
+| Password, 2FA and account deletion changes     | 10 per 10 minutes | user        |
+| Every other call to realm-api, page loads too  | 300 per minute    | user        |
+
+Addresses come from the headers Vercel writes, so limits per address apply only there.
+IPv6 addresses count per /64 network.
+
+`src/proxy.ts` gives every page its own Content-Security-Policy, whose nonce lets only the
+page's own scripts run. Pages are therefore always rendered per request. The other security
+headers are in `next.config.ts`.
+
 ## Setup
 
 ```bash
