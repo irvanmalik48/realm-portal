@@ -58,6 +58,8 @@ type Props = {
   requiresMfa: boolean;
   /** Sign-in links for the identity providers realm-api offers. */
   providers: { id: string; label: string; href: string }[];
+  /** The sign-in is for this portal itself, not for another app. */
+  toPortal: boolean;
   /** Where realm-api redeems the ticket of a finished sign-in. */
   completionUrl: string;
   /** A provider login already succeeded and the account owes its 2FA code. */
@@ -97,7 +99,10 @@ function usePopupSignIn(authRequestId: string, completionUrl: string) {
 /** Phones show popups as tabs, so the sign-in stays in the same window there. */
 const prefersPopup = () => window.matchMedia("(pointer: fine)").matches;
 
-function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
+function SecondFactorForm({
+  authRequestId,
+  toPortal,
+}: Pick<Props, "authRequestId" | "toPortal">) {
   const [state, action, pending] = useActionState<SignInState, FormData>(
     verifySecondFactor,
     { step: "2fa" },
@@ -187,7 +192,9 @@ function SecondFactorForm({ authRequestId }: { authRequestId: string }) {
           </Button>
         </FieldGroup>
       </form>
-      {state.redirectUrl ? <LeaveWithKey href={state.redirectUrl} /> : null}
+      {state.redirectUrl ? (
+        <LeaveWithKey href={state.redirectUrl} toPortal={toPortal} />
+      ) : null}
     </div>
   );
 }
@@ -198,6 +205,7 @@ export function SignInForm({
   loginHint,
   requiresMfa,
   providers,
+  toPortal,
   completionUrl,
   secondFactorPending,
   notice,
@@ -218,7 +226,7 @@ export function SignInForm({
   if (state.step === "2fa")
     return (
       <ViewTransition key="2fa" enter="nav-forward" default="none">
-        <SecondFactorForm authRequestId={authRequestId} />
+        <SecondFactorForm authRequestId={authRequestId} toPortal={toPortal} />
       </ViewTransition>
     );
 
@@ -281,7 +289,9 @@ export function SignInForm({
             </Button>
           </FieldGroup>
         </form>
-        {redirectUrl ? <LeaveWithKey href={redirectUrl} /> : null}
+        {redirectUrl ? (
+          <LeaveWithKey href={redirectUrl} toPortal={toPortal} />
+        ) : null}
         {providers.length > 0 ? (
           <div className="mt-6 flex flex-col gap-3">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
