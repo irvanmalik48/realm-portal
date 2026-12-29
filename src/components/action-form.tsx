@@ -73,7 +73,7 @@ export function ActionForm({
         </p>
       ) : null}
       {sim ? (
-        <div className="border-l-2 border-brass pl-4 text-sm">
+        <div className="border-l-2 border-primary pl-4 text-sm">
           <p className="flex items-center gap-2 font-medium">
             {sim.allowed ? (
               <ShieldCheck className="size-4" aria-hidden />
