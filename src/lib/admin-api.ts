@@ -52,6 +52,7 @@ export type UserSummary = {
   email: string;
   username: string;
   full_name: string;
+  avatar_url?: string | null;
   is_active: boolean;
   two_factor_enabled: boolean;
 };
