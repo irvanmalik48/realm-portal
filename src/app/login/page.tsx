@@ -1,11 +1,5 @@
 import type { Metadata } from "next";
-import { AuthShell } from "@/components/auth-shell";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { AuthHeading, AuthShell } from "@/components/auth-shell";
 import {
   getLoginRequest,
   loginErrorMessage,
@@ -28,14 +22,9 @@ export default async function LoginPage({
   if (request === "unavailable") {
     return (
       <AuthShell>
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign-in is unavailable</CardTitle>
-            <CardDescription>
-              Realm cannot be reached right now. Reload this page in a moment.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <AuthHeading title="Sign-in is unavailable">
+          Realm cannot be reached right now. Reload this page in a moment.
+        </AuthHeading>
       </AuthShell>
     );
   }
@@ -43,14 +32,9 @@ export default async function LoginPage({
   if (!authRequestID || !request) {
     return (
       <AuthShell>
-        <Card>
-          <CardHeader>
-            <CardTitle>This sign-in link has expired</CardTitle>
-            <CardDescription>
-              Go back to the app you were using and sign in from there again.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <AuthHeading title="This sign-in link has expired">
+          Go back to the app you were using and sign in from there again.
+        </AuthHeading>
       </AuthShell>
     );
   }
