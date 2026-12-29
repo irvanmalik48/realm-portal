@@ -2,13 +2,17 @@
 
 import { CircleCheck, Loader2, ShieldCheck, ShieldX } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef } from "react";
+import type { AccountState } from "@/app/(portal)/account/actions";
 import type { ActionState } from "@/app/(portal)/admin/actions";
+import { SignInAgain } from "@/components/sign-in-again";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+type State = ActionState & AccountState;
+
 type Props = {
-  action: (state: ActionState, form: FormData) => Promise<ActionState>;
+  action: (state: State, form: FormData) => Promise<State>;
   hidden?: Record<string, string>;
   submitLabel: string;
   variant?: "default" | "outline" | "destructive";
@@ -66,6 +70,11 @@ export function ActionForm({
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       ) : null}
+      {state.signInAgain && !inline ? (
+        <div>
+          <SignInAgain section={state.signInAgain} />
+        </div>
+      ) : null}
       {state.message && !inline ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <CircleCheck className="size-4" aria-hidden />
@@ -110,6 +119,9 @@ export function ActionForm({
       </div>
       {state.error && inline ? (
         <span className="text-xs text-destructive">{state.error}</span>
+      ) : null}
+      {state.signInAgain && inline ? (
+        <SignInAgain section={state.signInAgain} />
       ) : null}
     </form>
   );
