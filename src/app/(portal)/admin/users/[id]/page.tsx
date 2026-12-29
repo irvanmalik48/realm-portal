@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ViewTransition } from "react";
 import {
   createAssignment,
   createOverride,
   deleteAssignment,
   deleteOverride,
   simulate,
-} from "@/app/admin/actions";
+} from "@/app/(portal)/admin/actions";
 import { ActionForm } from "@/components/action-form";
+import { KeyTile } from "@/components/key-cut";
+import { LoadError, Page, Section } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -47,10 +42,15 @@ export const metadata: Metadata = { title: "User access" };
 const selectClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30";
 
+const anchorClass =
+  "text-muted-foreground underline underline-offset-4 hover:text-foreground";
+
 const formatDate = (value: string | null) =>
   value
     ? new Date(value).toISOString().slice(0, 16).replace("T", " ")
     : "Never";
+
+const back = { href: "/admin/users", label: "Users" };
 
 export default async function UserAccessPage({
   params,
@@ -68,7 +68,11 @@ export default async function UserAccessPage({
     adminApi<{ roles: Role[] }>("/roles"),
   ]);
   if (!access.ok)
-    return <p className="text-sm text-destructive">{access.error}</p>;
+    return (
+      <Page title="User access" back={back}>
+        <LoadError>{access.error}</LoadError>
+      </Page>
+    );
   const { user, assignments, overrides } = access.data;
   const assignable = (roles.ok ? roles.data.roles : []).filter(
     (role) =>
@@ -90,30 +94,54 @@ export default async function UserAccessPage({
   const canSimulate = ability.can("simulate", asSubject("portal:User", { id }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/users"
-        className="text-sm text-muted-foreground hover:underline"
+    <Page
+      back={back}
+      title={
+        <span className="flex items-center gap-4">
+          <ViewTransition name={`user-${user.id}`} share="morph" default="none">
+            <KeyTile seed={user.id} className="size-14 rounded-lg sm:size-16" />
+          </ViewTransition>
+          <span className="min-w-0">{user.full_name}</span>
+        </span>
+      }
+      description={
+        <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          {[
+            ["Username", `@${user.username}`],
+            ["Email", user.email],
+            ["Account ID", user.id],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd className="break-all text-foreground">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      }
+    >
+      <nav
+        aria-label="On this page"
+        className="mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm"
       >
-        Back to users
-      </Link>
-      <div>
-        <h2 className="text-xl font-semibold">{user.full_name}</h2>
-        <p className="text-sm text-muted-foreground">
-          @{user.username} · {user.email} ·{" "}
-          <span className="font-mono text-xs">{user.id}</span>
-        </p>
-      </div>
+        <a href="#roles" className={anchorClass}>
+          Roles
+        </a>
+        <a href="#overrides" className={anchorClass}>
+          Overrides
+        </a>
+        {canSimulate ? (
+          <a href="#check" className={anchorClass}>
+            Check access
+          </a>
+        ) : null}
+      </nav>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Roles</CardTitle>
-          <CardDescription>
-            Assignments marked "mirrored" come from the legacy admin list and
-            change there.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+      <Section
+        id="roles"
+        title="Roles"
+        description='Assignments marked "mirrored" come from the legacy admin list and change there.'
+      >
+        <div className="flex flex-col gap-10">
           <Table>
             <TableHeader>
               <TableRow>
@@ -233,18 +261,15 @@ export default async function UserAccessPage({
               </FieldGroup>
             </ActionForm>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Overrides</CardTitle>
-          <CardDescription>
-            Rules granted or revoked for this user alone. They outrank roles,
-            and a deny always beats an allow.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+      <Section
+        id="overrides"
+        title="Overrides"
+        description="Rules granted or revoked for this user alone. They outrank roles, and a deny always beats an allow."
+      >
+        <div className="flex flex-col gap-10">
           <Table>
             <TableHeader>
               <TableRow>
@@ -372,18 +397,16 @@ export default async function UserAccessPage({
               </FieldGroup>
             </ActionForm>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
       {canSimulate ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Can this user do it?</CardTitle>
-            <CardDescription>
-              Evaluates the user's compiled rules exactly as realm-api does.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Section
+          id="check"
+          title="Check access"
+          description="Tests one action against this user's compiled rules, exactly as realm-api evaluates it."
+        >
+          <div>
             <ActionForm
               action={simulate}
               hidden={{ user_id: id }}
@@ -439,9 +462,9 @@ export default async function UserAccessPage({
                 </Field>
               </FieldGroup>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </div>
+        </Section>
       ) : null}
-    </div>
+    </Page>
   );
 }
