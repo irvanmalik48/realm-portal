@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthHeading, AuthShell } from "@/components/auth-shell";
+import { AuthHeading } from "@/components/auth-shell";
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Signed out" };
@@ -14,7 +14,7 @@ export default async function SignedOutPage({
   const failed = error === "sign-in-failed";
   const unavailable = error === "unavailable";
   return (
-    <AuthShell>
+    <>
       <AuthHeading
         title={
           failed || unavailable ? "Sign-in did not finish" : "You're signed out"
@@ -33,6 +33,6 @@ export default async function SignedOutPage({
       >
         Sign in again
       </Link>
-    </AuthShell>
+    </>
   );
 }
