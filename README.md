@@ -14,6 +14,8 @@ their account, and lets administrators manage CASL roles and permissions.
      this portal's client credentials.
    - Google/GitHub: the button goes to realm-api's existing OAuth start
      (`/v1/auth/{google,github}?oidc=...`), whose callback finishes the same request.
+     On a computer it runs in a popup that ends on `/login/popup`, which passes the
+     result to the sign-in page and closes. Phones and blocked popups use the same window.
 4. Accounts with 2FA are asked for their code (or a recovery code) next, whichever first
    factor they used.
 5. realm-api returns a one-time completion URL; the browser follows it, realm-api opens
