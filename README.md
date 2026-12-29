@@ -75,7 +75,8 @@ the memory of each server instance (`src/lib/limits.ts`):
 | Every other call to realm-api, page loads too  | 300 per minute    | user        |
 
 Addresses come from the headers Vercel writes, so limits per address apply only there.
-IPv6 addresses count per /64 network.
+IPv6 addresses count per /64 network. Sign-in and sign-up requests pass the address on to
+realm-api in `X-Realm-Client-IP`, so that its limits count visitors and not this server.
 
 `src/proxy.ts` gives every page its own Content-Security-Policy, whose nonce lets only the
 page's own scripts run. Pages are therefore always rendered per request. The other security
