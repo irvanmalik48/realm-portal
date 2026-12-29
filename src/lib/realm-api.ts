@@ -1,6 +1,8 @@
 import "server-only";
 
+import { headers } from "next/headers";
 import { env } from "@/env";
+import { clientAddress } from "@/lib/client-address";
 import { fetchApi } from "@/lib/fetch-api";
 import {
   hitByAddress,
@@ -70,10 +72,24 @@ const basicAuth = () =>
     `${encodeURIComponent(env.PORTAL_CLIENT_ID)}:${encodeURIComponent(env.PORTAL_CLIENT_SECRET)}`,
   ).toString("base64")}`;
 
+/**
+ * Tells realm-api whose request this is, so that its limits count visitors rather than this
+ * server. It believes the address only from a caller it knows: the login API is always
+ * called with this portal's credentials, and other endpoints get them next to the address.
+ */
+async function visitorHeaders(path: string): Promise<Record<string, string>> {
+  const address = clientAddress(await headers());
+  if (!address) return {};
+  return path.startsWith("/v1/oidc/")
+    ? { "X-Realm-Client-IP": address }
+    : { "X-Realm-Client-IP": address, "X-Realm-Client-Auth": basicAuth() };
+}
+
 async function call<T>(
   path: string,
   init?: RequestInit,
 ): Promise<{ status: number; body: T }> {
+  const visitor = await visitorHeaders(path);
   let response: Response;
   try {
     // Callers decide by the returned status
@@ -83,6 +99,7 @@ async function call<T>(
       headers: {
         Authorization: basicAuth(),
         "Content-Type": "application/json",
+        ...visitor,
         ...init?.headers,
       },
     });
