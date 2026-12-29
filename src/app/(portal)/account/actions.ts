@@ -5,8 +5,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { env } from "@/env";
 import { accountApi } from "@/lib/account";
+import { requireSession } from "@/lib/current-session";
+import { proofLimiter } from "@/lib/limits";
 import { providerLabels } from "@/lib/providers";
-import { SESSION_COOKIE } from "@/lib/session";
+import { waitMessage } from "@/lib/rate-limit";
+import { cookieOptions, SESSION_COOKIE } from "@/lib/session";
 
 export type AccountState = { error?: string; message?: string };
 
@@ -17,6 +20,12 @@ const field = (form: FormData, name: string) => {
 
 /** realm-api phrases some errors as fragments. */
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Counts a try at the password or a code. Returns what to say once there were too many. */
+async function tooManyProofs(): Promise<string | undefined> {
+  const wait = proofLimiter.hit((await requireSession("/account")).sub);
+  return wait ? waitMessage(wait) : undefined;
+}
 
 async function change(
   path: string,
@@ -77,6 +86,8 @@ export async function changePassword(
   const password = field(form, "new_password");
   if (password !== field(form, "repeat_password"))
     return { error: "The new passwords do not match." };
+  const refused = await tooManyProofs();
+  if (refused) return { error: refused };
   return change(
     "/password",
     {
@@ -111,11 +122,10 @@ export async function disconnectProvider(
   _prev: AccountState,
   form: FormData,
 ): Promise<AccountState> {
-  return change(
-    `/oauth/${encodeURIComponent(field(form, "provider"))}`,
-    { method: "DELETE" },
-    "Disconnected.",
-  );
+  const provider = field(form, "provider");
+  if (!Object.hasOwn(providerLabels, provider))
+    return { error: "Unknown provider." };
+  return change(`/oauth/${provider}`, { method: "DELETE" }, "Disconnected.");
 }
 
 export type TwoFactorSetup = { secret: string; qr_code: string };
@@ -134,6 +144,8 @@ export async function startTwoFactor(): Promise<
 export async function enableTwoFactor(
   code: string,
 ): Promise<AccountState & { recoveryCodes?: string[] }> {
+  const refused = await tooManyProofs();
+  if (refused) return { error: refused };
   const result = await accountApi<{ recovery_codes: string[] }>("/2fa/enable", {
     method: "POST",
     body: JSON.stringify({ code }),
@@ -147,6 +159,8 @@ export async function disableTwoFactor(
   _prev: AccountState,
   form: FormData,
 ): Promise<AccountState> {
+  const refused = await tooManyProofs();
+  if (refused) return { error: refused };
   const proof = field(form, "proof");
   // Passwords have at least 8 characters, so six digits can only be a code
   const isCode = /^\d{6}$/.test(proof.trim());
@@ -166,6 +180,8 @@ export async function deleteAccount(
   _prev: AccountState,
   form: FormData,
 ): Promise<AccountState> {
+  const refused = await tooManyProofs();
+  if (refused) return { error: refused };
   const result = await accountApi("/delete-account", {
     method: "POST",
     body: JSON.stringify({
@@ -176,6 +192,6 @@ export async function deleteAccount(
   });
   if (!result.ok) return { error: sentence(result.error) };
   // realm-api has ended every session with the account; this is only the cookie
-  (await cookies()).delete(SESSION_COOKIE);
+  (await cookies()).set(SESSION_COOKIE, "", cookieOptions(0));
   redirect("/signed-out?deleted=1");
 }
