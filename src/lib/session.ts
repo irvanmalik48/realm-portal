@@ -22,6 +22,8 @@ export type LoginFlow = {
   state: string;
   nonce: string;
   returnTo: string;
+  /** Who was signed in when they were asked to sign in again. */
+  previousSub?: string;
 };
 
 const secure = env.NEXT_PUBLIC_APP_URL.startsWith("https://");
