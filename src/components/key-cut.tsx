@@ -47,7 +47,7 @@ export function KeyTile({
       aria-hidden="true"
       className={cn("size-9 shrink-0 rounded-md bg-muted", className)}
     >
-      <path d={`M0 8V34${line(edge)}L40 34V8Z`} className="fill-brass" />
+      <path d={`M0 8V34${line(edge)}L40 34V8Z`} className="fill-primary" />
       <path d="M0 13H40" className="stroke-muted" strokeWidth="1.5" />
     </svg>
   );
@@ -79,13 +79,15 @@ export function Key({
         pathLength={1}
         strokeLinejoin="round"
         className={
-          outline ? "key-trace fill-brass/10 stroke-brass" : "fill-brass"
+          outline ? "key-trace fill-primary/10 stroke-primary" : "fill-primary"
         }
       />
       <path
         d="M104 39H304"
         strokeWidth="2"
-        className={outline ? "stroke-brass/30" : "stroke-brass-foreground/35"}
+        className={
+          outline ? "stroke-primary/30" : "stroke-primary-foreground/35"
+        }
       />
     </svg>
   );
