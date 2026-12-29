@@ -10,13 +10,14 @@ import {
   Smartphone,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useState, ViewTransition } from "react";
 import { AuthHeading } from "@/components/auth-shell";
+import { IconInput } from "@/components/icon-input";
 import { GitHubLogo, GoogleLogo } from "@/components/logos/providers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   InputOTP,
   InputOTPGroup,
@@ -27,21 +28,6 @@ import {
   signInWithPassword,
   verifySecondFactor,
 } from "./actions";
-
-/** An input with an icon inside its leading edge. */
-function IconInput({
-  icon: Icon,
-  ...props
-}: React.ComponentProps<typeof Input> & {
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <div className="relative">
-      <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input className="pl-9" {...props} />
-    </div>
-  );
-}
 
 const providerIcons: Record<
   string,
@@ -183,7 +169,12 @@ export function SignInForm({
     );
 
   return (
-    <ViewTransition key="password" exit="nav-forward" default="none">
+    <ViewTransition
+      key="password"
+      enter={{ "nav-back": "nav-back", default: "none" }}
+      exit="nav-forward"
+      default="none"
+    >
       <div>
         <AuthHeading title="Sign in">
           to continue to{" "}
@@ -261,6 +252,16 @@ export function SignInForm({
             })}
           </div>
         ) : null}
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          New to Realm?{" "}
+          <Link
+            href={`/register?authRequestID=${encodeURIComponent(authRequestId)}`}
+            transitionTypes={["nav-forward"]}
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Create an account
+          </Link>
+        </p>
       </div>
     </ViewTransition>
   );
