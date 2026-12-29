@@ -9,7 +9,10 @@ export async function requireSession(returnTo: string): Promise<Session> {
   const session = await unseal<Session>(
     (await cookies()).get(SESSION_COOKIE)?.value,
   );
-  if (!session)
-    redirect(`/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`);
+  if (!session) toSignIn(returnTo);
   return session;
+}
+
+export function toSignIn(returnTo: string): never {
+  redirect(`/auth/sign-in?returnTo=${encodeURIComponent(returnTo)}`);
 }
