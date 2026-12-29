@@ -1,6 +1,9 @@
 import { KeyRound } from "lucide-react";
+import { cookies } from "next/headers";
+import { KeyArrival } from "@/components/key-arrival";
 import { PortalNav } from "@/components/portal-nav";
 import { portalAbility } from "@/lib/admin-api";
+import { ARRIVAL_COOKIE } from "@/lib/arrival";
 import { requireSession } from "@/lib/current-session";
 
 const sections = [
@@ -17,6 +20,7 @@ export default async function PortalLayout({
 }) {
   await requireSession("/account");
   const ability = await portalAbility();
+  const justSignedIn = (await cookies()).has(ARRIVAL_COOKIE);
   const items = [
     { href: "/account", label: "Your account" },
     ...sections
@@ -39,6 +43,7 @@ export default async function PortalLayout({
         </div>
       </header>
       {children}
+      {justSignedIn ? <KeyArrival /> : null}
     </div>
   );
 }
