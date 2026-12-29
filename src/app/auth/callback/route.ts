@@ -42,14 +42,14 @@ export async function GET(request: NextRequest) {
     const failed = NextResponse.redirect(
       new URL("/signed-out?error=sign-in-failed", env.NEXT_PUBLIC_APP_URL),
     );
-    failed.cookies.delete(FLOW_COOKIE);
+    failed.cookies.set(FLOW_COOKIE, "", cookieOptions(0));
     return failed;
   }
 
   const response = NextResponse.redirect(
     new URL(flow.returnTo, env.NEXT_PUBLIC_APP_URL),
   );
-  response.cookies.delete(FLOW_COOKIE);
+  response.cookies.set(FLOW_COOKIE, "", cookieOptions(0));
   response.cookies.set(
     SESSION_COOKIE,
     await seal(session, SESSION_MAX_AGE),
