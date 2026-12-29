@@ -114,7 +114,11 @@ export default async function AccountPage({
         description="What people see in every Realm app."
       >
         <div className="flex flex-col gap-8">
-          <Picture seed={user.id} url={picture} suggestions={suggestions} />
+          <Picture
+            name={user.full_name || user.username}
+            url={picture}
+            suggestions={suggestions}
+          />
           <ActionForm
             action={updateProfile}
             submitLabel="Save profile"
