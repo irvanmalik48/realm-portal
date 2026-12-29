@@ -264,6 +264,17 @@
   .key-trace {
     animation: key-trace 1.6s cubic-bezier(0.6, 0, 0.2, 1) both;
   }
+
+  .key-groove {
+    animation: key-groove 1.6s cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+}
+
+@keyframes key-groove {
+  from,
+  70% {
+    opacity: 0;
+  }
 }
 
 @keyframes key-trace {
