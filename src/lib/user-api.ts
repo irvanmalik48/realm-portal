@@ -1,7 +1,9 @@
 import "server-only";
 
-import { env } from "@/env";
 import { requireSession, toSignIn } from "@/lib/current-session";
+import { fetchApi } from "@/lib/fetch-api";
+import { userLimiter } from "@/lib/limits";
+import { waitMessage } from "@/lib/rate-limit";
 
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; status: number; error: string };
@@ -13,6 +15,8 @@ export async function userApi<T>(
   init?: RequestInit,
 ): Promise<ApiResult<T>> {
   const session = await requireSession(returnTo);
+  const wait = userLimiter.hit(session.sub);
+  if (wait) return { ok: false, status: 429, error: waitMessage(wait) };
   const headers = new Headers(init?.headers);
   headers.set("Authorization", `Bearer ${session.accessToken}`);
   // A form sets its own content type, which carries the boundary
@@ -22,16 +26,18 @@ export async function userApi<T>(
   try {
     // The status is checked right after the error message is read
     // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
-    response = await fetch(`${env.OIDC_ISSUER}${path}`, {
-      ...init,
-      cache: "no-store",
-      headers,
-    });
+    response = await fetchApi(path, { ...init, headers });
   } catch {
     return { ok: false, status: 503, error: "realm-api is unreachable" };
   }
   // The session was ended elsewhere, such as by a password change on another device
   if (response.status === 401) toSignIn(returnTo);
+  if (response.status === 429)
+    return {
+      ok: false,
+      status: 429,
+      error: waitMessage(Number(response.headers.get("retry-after"))),
+    };
   const body = (await response.json().catch(() => ({}))) as T & {
     error?: string;
   };
