@@ -14,11 +14,9 @@ const OUTAGE_GRACE_MS = 10 * 60_000;
 
 /** Names the visitor to realm-api, and to no other host the configuration may point at. */
 const visitorFetch: client.CustomFetch = async (url, options) => {
-  const { origin, pathname } = new URL(url);
+  const { origin } = new URL(url);
   const visitor =
-    origin === new URL(env.OIDC_ISSUER).origin
-      ? await visitorHeaders(pathname)
-      : {};
+    origin === new URL(env.OIDC_ISSUER).origin ? await visitorHeaders() : {};
   // The library checks the status
   // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
   return fetch(url, {
