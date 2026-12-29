@@ -7,6 +7,8 @@ export type RegisterState = {
   error?: string;
   // Echoed back so a refused attempt keeps what was typed.
   values?: { name: string; username: string; email: string };
+  /** Set once signed in: where the browser goes when the key has played out. */
+  redirectUrl?: string;
 };
 
 const field = (form: FormData, name: string) => {
@@ -36,9 +38,7 @@ export async function createAccount(
 
   if (!authRequestId) redirect("/auth/sign-in");
   const signIn = await submitPassword(authRequestId, values.username, password);
-  redirect(
-    signIn.status === "complete"
-      ? signIn.redirect_url
-      : `/login?authRequestID=${encodeURIComponent(authRequestId)}`,
-  );
+  if (signIn.status === "complete")
+    return { values, redirectUrl: signIn.redirect_url };
+  redirect(`/login?authRequestID=${encodeURIComponent(authRequestId)}`);
 }
