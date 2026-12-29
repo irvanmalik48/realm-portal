@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { submitPassword, submitSecondFactor } from "@/lib/realm-api";
 
 export type SignInState = {
@@ -8,6 +7,8 @@ export type SignInState = {
   error?: string;
   // Echoed back so a failed attempt keeps what was typed.
   identifier?: string;
+  /** Set once signed in: where the browser goes when the key has played out. */
+  redirectUrl?: string;
 };
 
 const field = (form: FormData, name: string) => {
@@ -15,8 +16,8 @@ const field = (form: FormData, name: string) => {
   return typeof value === "string" ? value : "";
 };
 
-// Both steps end in a redirect to realm-api's completion URL, which only works in the
-// browser that started the sign-in.
+// Both steps end by handing the browser realm-api's completion URL, which only works in
+// the browser that started the sign-in.
 
 export async function signInWithPassword(
   _prev: SignInState,
@@ -35,7 +36,11 @@ export async function signInWithPassword(
   if (result.status === "2fa_required") return { step: "2fa" };
   if (result.status === "error")
     return { step: "password", error: result.error, identifier };
-  redirect(result.redirect_url);
+  return {
+    step: "password",
+    identifier,
+    redirectUrl: result.redirect_url,
+  };
 }
 
 export async function verifySecondFactor(
@@ -56,5 +61,5 @@ export async function verifySecondFactor(
       step: "2fa",
       error: "Unexpected response; start again from the app.",
     };
-  redirect(result.redirect_url);
+  return { step: "2fa", redirectUrl: result.redirect_url };
 }
