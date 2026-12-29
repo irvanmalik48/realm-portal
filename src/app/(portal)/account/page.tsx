@@ -223,7 +223,7 @@ export default async function AccountPage({
       <Section
         id="two-factor"
         title="Two-factor authentication"
-        description="Asks for a code from your phone after your password."
+        description="Asks for a code from your phone after your password. Turning it on or off signs out your other devices."
       >
         <TwoFactor
           enabled={user.two_factor_enabled}
