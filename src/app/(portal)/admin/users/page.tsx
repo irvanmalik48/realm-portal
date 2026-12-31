@@ -1,14 +1,11 @@
-import { Search } from "lucide-react";
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { Key } from "@/components/key-cut";
 import { LoadError, Page } from "@/components/page";
+import { SearchUsers } from "@/components/search-users";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { pictureUrl } from "@/lib/account";
 import { adminApi, type UserSummary } from "@/lib/admin-api";
 
@@ -29,25 +26,7 @@ export default async function UsersPage({
       title="Users"
       description="Open a user to see their roles and overrides, or to test what they can do."
     >
-      <Form action="/admin/users" className="mb-6 flex max-w-xl gap-2">
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            name="q"
-            defaultValue={q}
-            placeholder="Name, username or email"
-            aria-label="Search users"
-            className="pl-9"
-          />
-        </div>
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
-      </Form>
+      <SearchUsers q={q} />
 
       {!result.ok ? (
         <LoadError>{result.error}</LoadError>
