@@ -41,7 +41,7 @@ export function PortalNav({ items }: { items: NavItem[] }) {
   return (
     <nav
       aria-label="Main"
-      className="no-scrollbar -mx-2 flex h-11 overflow-x-auto sm:mx-0 sm:h-16"
+      className="no-scrollbar flex h-14 min-w-0 overflow-x-auto"
     >
       {items.map(({ href, label }, index) => {
         const active = isUnder(pathname, href);
