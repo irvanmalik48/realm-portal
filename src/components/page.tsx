@@ -34,7 +34,7 @@ export function Page({
       }}
       default="none"
     >
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 pb-20 sm:pt-12 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-5 pt-8 pb-20 sm:pt-12 lg:px-8">
         {back ? (
           <Link
             href={back.href}
