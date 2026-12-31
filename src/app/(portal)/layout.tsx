@@ -1,7 +1,10 @@
-import { KeyRound } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { KeyArrival } from "@/components/key-arrival";
 import { PortalNav } from "@/components/portal-nav";
+import { SiteFooter } from "@/components/site-footer";
+import { Button } from "@/components/ui/button";
 import { portalAbility } from "@/lib/admin-api";
 import { ARRIVAL_COOKIE } from "@/lib/arrival";
 import { requireSession } from "@/lib/current-session";
@@ -34,15 +37,26 @@ export default async function PortalLayout({
         style={{ viewTransitionName: "site-header" }}
         className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md"
       >
-        <div className="mx-auto flex w-full max-w-5xl flex-col justify-between gap-x-8 px-5 sm:flex-row sm:items-center lg:px-8">
-          <div className="flex items-center gap-2.5 pt-3.5 font-semibold tracking-tight sm:pt-0">
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-x-3 px-5 sm:gap-x-6 lg:px-8">
+          <Link
+            href="/account"
+            transitionTypes={["nav-back"]}
+            className="flex shrink-0 items-center gap-2.5 rounded-sm font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
             <KeyRound className="size-5" aria-hidden />
-            Realm Accounts
-          </div>
+            <span className="max-sm:sr-only">Realm Accounts</span>
+          </Link>
           <PortalNav items={items} />
+          <form action="/auth/sign-out" method="post" className="ml-auto">
+            <Button type="submit" variant="ghost" size="sm">
+              <LogOut aria-hidden />
+              <span className="max-sm:sr-only">Sign out</span>
+            </Button>
+          </form>
         </div>
       </header>
       {children}
+      <SiteFooter />
       {justSignedIn ? <KeyArrival /> : null}
     </div>
   );
