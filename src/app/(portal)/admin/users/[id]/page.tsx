@@ -9,6 +9,7 @@ import {
 } from "@/app/(portal)/admin/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
+import { DateTimeField, SelectField } from "@/components/form-fields";
 import { LoadError, Page, Section } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -39,9 +40,6 @@ import {
 } from "@/lib/admin-api";
 
 export const metadata: Metadata = { title: "User access" };
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30";
 
 const anchorClass =
   "text-muted-foreground underline underline-offset-4 hover:text-foreground";
@@ -224,27 +222,23 @@ export default async function UserAccessPage({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel htmlFor="role_id">Role</FieldLabel>
-                    <select
+                    <SelectField
                       id="role_id"
                       name="role_id"
-                      className={selectClass}
-                      required
-                    >
-                      {assignable.map((role) => (
-                        <option key={role.id} value={role.id}>
-                          {role.key} ({role.client_id ?? "all apps"})
-                        </option>
-                      ))}
-                    </select>
+                      options={assignable.map((role) => ({
+                        value: role.id,
+                        label: `${role.key} (${role.client_id ?? "all apps"})`,
+                      }))}
+                    />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="expires_at">
                       Expires (UTC, optional)
                     </FieldLabel>
-                    <Input
+                    <DateTimeField
                       id="expires_at"
                       name="expires_at"
-                      type="datetime-local"
+                      empty="Never"
                     />
                   </Field>
                 </div>
@@ -350,15 +344,14 @@ export default async function UserAccessPage({
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Field>
                     <FieldLabel htmlFor="effect">Effect</FieldLabel>
-                    <select
+                    <SelectField
                       id="effect"
                       name="effect"
-                      className={selectClass}
-                      defaultValue="deny"
-                    >
-                      <option value="deny">Deny</option>
-                      <option value="allow">Allow</option>
-                    </select>
+                      options={[
+                        { value: "deny", label: "Deny" },
+                        { value: "allow", label: "Allow" },
+                      ]}
+                    />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="override_client_id">
@@ -374,10 +367,10 @@ export default async function UserAccessPage({
                     <FieldLabel htmlFor="override_expires_at">
                       Expires (UTC, optional)
                     </FieldLabel>
-                    <Input
+                    <DateTimeField
                       id="override_expires_at"
                       name="expires_at"
-                      type="datetime-local"
+                      empty="Never"
                     />
                   </Field>
                 </div>
