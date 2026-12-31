@@ -26,9 +26,9 @@ export function DeleteAccount({
   return (
     <div className="flex max-w-md flex-col gap-6">
       <p className="text-sm">
-        This removes your profile, picture, connected accounts, reactions and
-        pastes, and your comments with the replies to them. It happens at once
-        and cannot be undone.
+        This removes your profile, picture, connected accounts, reactions,
+        pastes and notes, and your comments with the replies to them. It happens
+        at once and cannot be undone.
       </p>
       <ActionForm
         action={deleteAccount}
