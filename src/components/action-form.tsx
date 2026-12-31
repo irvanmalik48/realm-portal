@@ -1,11 +1,27 @@
 "use client";
 
 import { CircleCheck, Loader2, ShieldCheck, ShieldX } from "lucide-react";
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { AccountState } from "@/app/(portal)/account/actions";
 import type { ActionState } from "@/app/(portal)/admin/actions";
 import { SignInAgain } from "@/components/sign-in-again";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -38,13 +54,16 @@ export function ActionForm({
   const sim = state.simulation;
   const formRef = useRef<HTMLFormElement>(null);
 
+  const [unconfirmed, setUnconfirmed] = useState<FormData | null>(null);
+  const send = (data: FormData) => startTransition(() => formAction(data));
+
   // React clears a form after its action runs, even when the action reports an error.
   // Submitting by hand keeps what was typed until the action succeeds.
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (confirmation && !window.confirm(confirmation)) return;
     const data = new FormData(event.currentTarget);
-    startTransition(() => formAction(data));
+    if (confirmation) setUnconfirmed(data);
+    else send(data);
   };
 
   useEffect(() => {
@@ -117,6 +136,36 @@ export function ActionForm({
           {submitLabel}
         </Button>
       </div>
+      {confirmation ? (
+        <AlertDialog
+          open={unconfirmed !== null}
+          onOpenChange={(open) => {
+            if (!open) setUnconfirmed(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{submitLabel}?</AlertDialogTitle>
+              <AlertDialogDescription className="break-words">
+                {confirmation}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  if (unconfirmed) send(unconfirmed);
+                  setUnconfirmed(null);
+                }}
+              >
+                {submitLabel}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
       {state.error && inline ? (
         <span className="text-xs text-destructive">{state.error}</span>
       ) : null}
