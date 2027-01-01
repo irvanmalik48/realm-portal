@@ -253,6 +253,43 @@
   animation: none;
 }
 
+/* CustomCursor takes the place of the system's. It stays above everything, and is not
+   frozen or faded with the page while a transition runs. */
+.custom-cursor-active,
+.custom-cursor-active * {
+  /* biome-ignore lint/complexity/noImportantStyles: has to win over the cursor of every element */
+  cursor: none !important;
+}
+.custom-cursor-pointer {
+  view-transition-name: custom-cursor-pointer;
+}
+.custom-cursor-trail {
+  view-transition-name: custom-cursor-trail;
+}
+::view-transition-group(custom-cursor-pointer),
+::view-transition-group(custom-cursor-trail) {
+  animation: none;
+  z-index: 300;
+}
+/* In a transition there is no page below to blend with, so these are the colors it would
+   have. On dark pages the dot still has to show on top of the trail */
+::view-transition-group(custom-cursor-pointer),
+::view-transition-group(custom-cursor-trail) {
+  mix-blend-mode: normal;
+}
+.dark::view-transition-group(custom-cursor-pointer) {
+  z-index: 301;
+  mix-blend-mode: difference;
+}
+::view-transition-old(custom-cursor-pointer),
+::view-transition-old(custom-cursor-trail) {
+  display: none;
+}
+::view-transition-new(custom-cursor-pointer),
+::view-transition-new(custom-cursor-trail) {
+  animation: none;
+}
+
 /* Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*),
@@ -295,7 +332,7 @@
   translate: -50% -50%;
 }
 
-[data-leaving] body > * {
+[data-leaving] body > :not(.custom-cursor) {
   visibility: hidden;
 }
 
